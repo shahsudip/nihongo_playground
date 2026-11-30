@@ -31,6 +31,7 @@ html.dark .jlpt-exam-booklet {
   width: 6px;
   background: linear-gradient(180deg, #d97706, #059669);
   opacity: 0.85;
+  pointer-events: none;
 }
 
 /* 2. Official Red Inkan / Hanko Seal Stamp */

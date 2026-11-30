@@ -429,7 +429,13 @@ dialog::backdrop {
 }
 
 /* 3D Flashcard Flip Utilities */
+/* Keep perspective: none while reading the front face; Chromium's 3D perspective
+   ancestor breaks drag-to-select hit-testing (snapping anchor to line 1). */
 .quiz-flip-perspective {
+  perspective: none;
+}
+
+.quiz-flip-perspective:has(.is-flipped) {
   perspective: 1400px;
 }
 
