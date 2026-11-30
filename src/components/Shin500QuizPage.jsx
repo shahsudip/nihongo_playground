@@ -426,6 +426,12 @@ const Shin500QuizPage = ({ bookId: propBookId }) => {
     saveProgress(nextAnswers, false, currentIndex);
   };
 
+  const handleFinish = () => {
+    setIsFlipped(false);
+    setIsFinished(true);
+    saveProgress(answers, true, currentIndex);
+  };
+
   const handleNext = () => {
     setIsFlipped(false);
     if (currentIndex < questions.length - 1) {

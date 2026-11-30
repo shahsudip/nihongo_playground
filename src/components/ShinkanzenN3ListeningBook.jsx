@@ -1165,7 +1165,6 @@ const ShinkanzenN3ListeningBook = () => {
   };
 
   const seekToTime = (time) => {
-    if (mode === 'exam') return;
     if (audioRef.current) {
       audioRef.current.currentTime = time;
       audioRef.current.play().catch(e => console.error(e));

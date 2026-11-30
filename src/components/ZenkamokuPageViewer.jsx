@@ -561,6 +561,17 @@ export default function ZenkamokuPageViewer() {
         </div>
         {renderContent()}
       </div>
+
+      <ResetConfirmModal
+        isOpen={showResetModal}
+        onClose={() => setShowResetModal(false)}
+        onConfirm={confirmResetChapter}
+        title="Reset Chapter Progress?"
+        japaneseSubtitle="このチャプターの進捗をリセットしますか？"
+        message="This will clear your score and answers so you can retake every question from scratch."
+        answeredCount={Object.keys(savedAnswers).length}
+        totalQuestions={chapter?.sections?.reduce((acc, s) => acc + (s.questions?.length || 0), 0) || null}
+      />
     </div>
   );
 }
@@ -931,17 +942,6 @@ function QuestionBlock({ q, qIdx, onAnswer, savedOption, currentUser, videoKey }
           )}
         </div>
       )})()}
-
-      <ResetConfirmModal
-        isOpen={showResetModal}
-        onClose={() => setShowResetModal(false)}
-        onConfirm={confirmResetChapter}
-        title="Reset Chapter Progress?"
-        japaneseSubtitle="このチャプターの進捗をリセットしますか？"
-        message="This will clear your score and answers so you can retake every question from scratch."
-        answeredCount={Object.keys(savedAnswers).length}
-        totalQuestions={chapter?.sections?.reduce((acc, s) => acc + (s.questions?.length || 0), 0) || null}
-      />
     </div>
   );
 }

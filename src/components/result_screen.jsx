@@ -7,11 +7,14 @@ const ProfilePage = () => {
   const [history, setHistory] = useState([]);
 
   useEffect(() => {
-    const savedHistory = JSON.parse(localStorage.getItem('quizHistory')) || [];
-    
-    // --- FIX 1: Create a copy of the array before sorting ---
+    let savedHistory = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+      if (Array.isArray(parsed)) savedHistory = parsed;
+    } catch {
+      savedHistory = [];
+    }
     const sortedHistory = savedHistory.toSorted((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-    
     setHistory(sortedHistory);
   }, []);
 

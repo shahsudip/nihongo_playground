@@ -179,15 +179,16 @@ const ShinkanzenN3ReadingBook = () => {
 
         // 2. Try fetching from Firebase — use the parent chapter and extract specific passage
         const { firebaseChapter, passageIndex } = chapter;
+        const cache = (window.__shinkanzenReadingCache ??= {});
         
-        let chapterData = firebaseCache[firebaseChapter];
+        let chapterData = cache[firebaseChapter];
         if (!chapterData) {
           try {
             const chapterDocRef = doc(db, 'books', 'shinkanzen-master-n3-reading', 'chapters', firebaseChapter);
             const snap = await getDoc(chapterDocRef);
             if (snap.exists()) {
               chapterData = snap.data();
-              firebaseCache[firebaseChapter] = chapterData;
+              cache[firebaseChapter] = chapterData;
             }
           } catch (fsErr) {
             console.warn("Firestore chapter fetch failed:", fsErr);

@@ -32,14 +32,6 @@ function ProgressBar({ progress, label }) {
   return (
     <div className="cn2-meter" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.completionPercent}>
       <span style={{ width: `${progress.completionPercent}%` }} />
-      <ResetConfirmModal
-        isOpen={showResetModal}
-        onClose={() => setShowResetModal(false)}
-        onConfirm={() => save({ answers: {}, currentIndex: 0 })}
-        title="Reset Section Answers?"
-        japaneseSubtitle="このセクションの回答履歴をリセットしますか？"
-        message="All saved answers and practice progress for this section will be cleared on this device."
-      />
     </div>
   );
 }
@@ -202,6 +194,7 @@ function Quiz({ set, section, record, onSave }) {
   const textVerified = question?.verification?.ocrTextVerified === true;
   const passageVerified = question?.verification?.passageTextVerified === true;
   const heading = useRef(null);
+  const [showResetModal, setShowResetModal] = useState(false);
   const save = changes => onSave(makeAttempt(set, section, record, changes));
   const goTo = (index, scrollToQuestion = true) => {
     save({ currentIndex: index });
@@ -247,6 +240,14 @@ function Quiz({ set, section, record, onSave }) {
           {progress.isCompleted && <section className="cn2-completion" aria-label="Section results"><Icon name="check" /><h3>{progress.isMastered ? 'Section mastered!' : 'Section complete'}</h3><p>{progress.score} / {progress.total} correct ({progress.accuracyPercent}% practice accuracy).</p><p>Review any answer using the question navigator, or reset this section for a fresh attempt.</p><Link className="cn2-button" to={`${BOOK_ROUTE}/${set.id}`}>Choose another section</Link></section>}
         </div>
       </div>
+      <ResetConfirmModal
+        isOpen={showResetModal}
+        onClose={() => setShowResetModal(false)}
+        onConfirm={() => save({ answers: {}, currentIndex: 0 })}
+        title="Reset Section Answers?"
+        japaneseSubtitle="このセクションの回答履歴をリセットしますか？"
+        message="All saved answers and practice progress for this section will be cleared on this device."
+      />
     </>
   );
 }

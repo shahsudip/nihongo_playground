@@ -167,11 +167,10 @@ function useReadingSrsQuiz(quizData) {
  * Highlights matching vocabulary words in Japanese text and shows an informative tooltip.
  */
 const HighlightedText = ({ text, vocab }) => {
-  if (!vocab || vocab.length === 0 || !text) {
-    return <>{text}</>;
-  }
-
   const { regex, vocabMap } = useMemo(() => {
+    if (!vocab || vocab.length === 0 || !text) {
+      return { regex: null, vocabMap: null };
+    }
     const map = new Map();
     const allForms = [];
 
@@ -193,7 +192,11 @@ const HighlightedText = ({ text, vocab }) => {
     const uniqueForms = [...new Set(allForms)].sort((a, b) => b.length - a.length);
     const finalRegex = new RegExp(`(${uniqueForms.map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g');
     return { regex: finalRegex, vocabMap: map };
-  }, [vocab]);
+  }, [vocab, text]);
+
+  if (!vocab || vocab.length === 0 || !text) {
+    return <>{text}</>;
+  }
 
   if (!regex) {
     return <>{text}</>;
