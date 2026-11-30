@@ -1229,7 +1229,7 @@ const JlptPracticeTestQuizPage = ({ isPastExam: propIsPastExam }) => {
           )}
 
           {hasPassage && (
-            <div className="p-5 sm:p-7 bg-[#fcfbf7] dark:bg-[#121927] border border-[#e5decb] dark:border-[#2a364d] rounded-2xl max-h-[550px] overflow-y-auto leading-loose text-base md:text-lg text-gray-800 dark:text-gray-200 font-sans shadow-inner">
+            <div className="p-5 sm:p-7 bg-[#fcfbf7] dark:bg-[#121927] border border-[#e5decb] dark:border-[#2a364d] rounded-2xl max-h-[550px] overflow-y-auto leading-loose text-base md:text-lg text-gray-800 dark:text-gray-200 font-sans shadow-inner select-text">
               <div dangerouslySetInnerHTML={{ __html: formatJlptRuby(currentQ.context) }} />
             </div>
           )}
@@ -1285,8 +1285,8 @@ const JlptPracticeTestQuizPage = ({ isPastExam: propIsPastExam }) => {
 
                 {/* Stem / Question Text */}
                 {currentQ.stem && (
-                  <h2
-                    className="text-xl md:text-2xl font-medium text-gray-900 dark:text-white leading-relaxed font-sans"
+                  <div
+                    className="text-xl md:text-2xl font-medium text-gray-900 dark:text-white leading-relaxed font-sans select-text"
                     dangerouslySetInnerHTML={{ __html: formatJlptRuby(currentQ.stem) }}
                   />
                 )}

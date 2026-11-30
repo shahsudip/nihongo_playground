@@ -437,16 +437,23 @@ dialog::backdrop {
   position: relative;
   width: 100%;
   transition: transform 0.55s cubic-bezier(0.25, 1, 0.5, 1);
-  transform-style: preserve-3d;
 }
 
+/* Only promote to 3D preserve-3d when flipped so Chromium drag-to-select works normally on reading passages */
 .quiz-flip-card-inner.is-flipped {
+  transform-style: preserve-3d;
   transform: rotateY(180deg);
 }
 
 .quiz-flip-face-front,
 .quiz-flip-face-back {
   width: 100%;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.quiz-flip-card-inner.is-flipped .quiz-flip-face-front,
+.quiz-flip-card-inner.is-flipped .quiz-flip-face-back {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
