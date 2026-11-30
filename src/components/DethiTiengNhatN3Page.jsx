@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
@@ -185,6 +185,11 @@ const DethiTiengNhatN3Page = () => {
   const [enTranslations, setEnTranslations] = useState({});
   const [showResetModal, setShowResetModal] = useState(false);
 
+  const historyRef = useRef(history);
+  useEffect(() => {
+    historyRef.current = history;
+  }, [history]);
+
   const activeTestCode = paramTestNum ? String(paramTestNum) : null;
   const activePartId = paramPartId ? Number(paramPartId) : 1;
 
@@ -200,6 +205,7 @@ const DethiTiengNhatN3Page = () => {
         ]);
         if (mounted) {
           setIndexData(idx);
+          historyRef.current = hist || {};
           setHistory(hist || {});
         }
       } finally {
@@ -212,7 +218,7 @@ const DethiTiengNhatN3Page = () => {
     };
   }, [currentUser]);
 
-  // Load individual test when a testNumber is selected in URL
+  // Load individual test ONLY when activeTestCode changes (never re-fetch on option select)
   useEffect(() => {
     if (!activeTestCode) {
       setActiveTestData(null);
@@ -221,20 +227,10 @@ const DethiTiengNhatN3Page = () => {
     let mounted = true;
     async function loadTest() {
       setLoadingTest(true);
-      setSelectedAnswers({});
-      setIsChecked(false);
-      setOpenScripts({});
-      setEnTranslations({});
       try {
         const data = await getDethiN3Test(activeTestCode);
         if (mounted) {
           setActiveTestData(data);
-          // Restore saved attempt history if available
-          const qid = `dttn-n3-${activeTestCode}-${activePartId}`;
-          const savedRecord = history[qid];
-          if (savedRecord?.selectedAnswers && Object.keys(savedRecord.selectedAnswers).length > 0) {
-            setSelectedAnswers(savedRecord.selectedAnswers);
-          }
         }
       } finally {
         if (mounted) setLoadingTest(false);
@@ -244,7 +240,22 @@ const DethiTiengNhatN3Page = () => {
     return () => {
       mounted = false;
     };
-  }, [activeTestCode, activePartId, history]);
+  }, [activeTestCode]);
+
+  // Restore saved attempt when switching test/part or once initial history finishes loading
+  useEffect(() => {
+    if (!activeTestCode || loadingIndex) return;
+    setIsChecked(false);
+    setOpenScripts({});
+    setEnTranslations({});
+    const qid = `dttn-n3-${activeTestCode}-${activePartId}`;
+    const savedRecord = historyRef.current[qid];
+    if (savedRecord?.selectedAnswers && Object.keys(savedRecord.selectedAnswers).length > 0) {
+      setSelectedAnswers(savedRecord.selectedAnswers);
+    } else {
+      setSelectedAnswers({});
+    }
+  }, [activeTestCode, activePartId, loadingIndex]);
 
   const tests = useMemo(() => indexData?.tests || [], [indexData]);
 
