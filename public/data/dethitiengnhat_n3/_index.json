@@ -1,10 +1,10 @@
 {
   "level": "N3",
   "source": "https://dethitiengnhat.com/en/jlpt/N3",
-  "updatedAt": "2026-11-09T08:02:51.319Z",
-  "totalTests": 47,
+  "updatedAt": "2026-12-03T05:00:00.000Z",
+  "totalTests": 48,
   "mockTestsCount": 18,
-  "pastExamsCount": 29,
+  "pastExamsCount": 30,
   "tests": [
     {
       "id": "dttn_n3_test_32",
@@ -906,6 +906,48 @@
           "enTitle": "Listening (聴解)",
           "durationMinutes": 40,
           "questionCount": 28,
+          "maxPoints": 60,
+          "minPassPoints": 19
+        }
+      ],
+      "officialScoreMax": 180,
+      "officialPassMark": 95
+    },
+    {
+      "id": "dttn_n3_test_202512",
+      "testId": "dttn_n3_test_202512",
+      "testNumber": "202512",
+      "categoryType": "past_exam",
+      "year": 2025,
+      "month": 12,
+      "level": "N3",
+      "title": "JLPT N3 Official Past Exam (2025/12)",
+      "japaneseTitle": "日本語能力試験 N3 2025年12月 過去問",
+      "shortName": "2025/12",
+      "sourceUrl": "",
+      "totalQuestions": 73,
+      "totalMinutes": 100,
+      "hasListening": false,
+      "sections": [
+        {
+          "id": "vocab",
+          "partId": 1,
+          "categoryId": "vocabulary-test",
+          "title": "言語知識（文字・語彙）",
+          "enTitle": "Letters and Vocabulary (文字語彙)",
+          "durationMinutes": 30,
+          "questionCount": 35,
+          "maxPoints": 60,
+          "minPassPoints": 19
+        },
+        {
+          "id": "grammar_reading",
+          "partId": 3,
+          "categoryId": "grammar-test",
+          "title": "言語知識（文法）・読解",
+          "enTitle": "Grammar (文法), Reading Comprehension (読解)",
+          "durationMinutes": 70,
+          "questionCount": 38,
           "maxPoints": 60,
           "minPassPoints": 19
         }
