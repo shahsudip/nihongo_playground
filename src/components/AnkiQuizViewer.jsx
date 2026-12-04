@@ -17,6 +17,7 @@ import {
 } from '../utils/fsrsEngine';
 import LoadingSpinner from '../utils/loading_spinner';
 import ThemeToggle from './ThemeToggle.jsx';
+import SafeHtml from './ui/SafeHtml.jsx';
 
 const AudioControlsGroup = ({ card, onPlaySentence, onPlayWord, onPlayDefault }) => {
   if (card?.sentenceAudio && card?.wordAudio) {
@@ -648,9 +649,9 @@ const AnkiQuizViewer = () => {
                       📖 {currentCard.lessonInfo}
                     </span>
                   )}
-                  <div
+                  <SafeHtml
                     className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 dark:text-white leading-relaxed px-2"
-                    dangerouslySetInnerHTML={{ __html: currentCard.frontSentence || currentCard.expression }}
+                    html={currentCard.frontSentence || currentCard.expression}
                   />
                   <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 font-medium">
                     Fill in the blank <span className="font-bold text-emerald-700 dark:text-indigo-400">【…】</span> with the correct grammar pattern
@@ -664,7 +665,7 @@ const AnkiQuizViewer = () => {
                     </div>
                   )}
                   <div className={`text-2xl sm:text-3xl font-black text-gray-900 dark:text-white px-2 leading-relaxed ${!showFurigana ? 'hide-furigana' : ''}`}>
-                    <span dangerouslySetInnerHTML={{ __html: currentCard.sentence || currentCard.expression }} />
+                    <SafeHtml as="span" html={currentCard.sentence || currentCard.expression} />
                   </div>
                 </div>
               ) : (
@@ -675,7 +676,7 @@ const AnkiQuizViewer = () => {
                     </div>
                   )}
                   <div className={`text-4xl sm:text-5xl lg:text-6xl font-black text-gray-900 dark:text-white ${!showFurigana ? 'hide-furigana' : ''}`}>
-                    <span dangerouslySetInnerHTML={{ __html: currentCard.furigana || currentCard.expression }} />
+                    <SafeHtml as="span" html={currentCard.furigana || currentCard.expression} />
                   </div>
                 </div>
               )}
@@ -714,14 +715,15 @@ const AnkiQuizViewer = () => {
 
                   {/* Complete Japanese sentence with furigana */}
                   <div className="p-3.5 bg-emerald-50/60 dark:bg-indigo-950/30 rounded-xl border border-emerald-200/50 dark:border-indigo-900/50">
-                    <div
+                    <SafeHtml
                       className={`text-lg sm:text-xl font-black text-gray-900 dark:text-white leading-relaxed ${!showFurigana ? 'hide-furigana' : ''}`}
-                      dangerouslySetInnerHTML={{ __html: currentCard.backSentence || currentCard.frontSentence }}
+                      html={currentCard.backSentence || currentCard.frontSentence}
                     />
                     {currentCard.translation && (
-                      <div className="text-xs text-gray-700 dark:text-gray-300 mt-1.5 font-medium">
-                        {currentCard.translation}
-                      </div>
+                      <SafeHtml
+                        className="text-xs text-gray-700 dark:text-gray-300 mt-1.5 font-medium"
+                        html={currentCard.translation}
+                      />
                     )}
                   </div>
 
@@ -731,9 +733,9 @@ const AnkiQuizViewer = () => {
                       <span className="font-black text-amber-700 dark:text-amber-400 block mb-1">
                         📐 Connective Rule / Formation:
                       </span>
-                      <div
+                      <SafeHtml
                         className="text-gray-800 dark:text-gray-200 font-bold"
-                        dangerouslySetInnerHTML={{ __html: currentCard.richGrammarFormation }}
+                        html={currentCard.richGrammarFormation}
                       />
                     </div>
                   )}
@@ -744,13 +746,13 @@ const AnkiQuizViewer = () => {
                       {currentCard.grammarExplanation && (
                         <div>
                           <span className="font-black text-gray-900 dark:text-white">💡 Meaning: </span>
-                          <span dangerouslySetInnerHTML={{ __html: currentCard.grammarExplanation }} />
+                          <SafeHtml as="span" html={currentCard.grammarExplanation} />
                         </div>
                       )}
                       {currentCard.additionalNotes && (
                         <div>
                           <span className="font-black text-gray-900 dark:text-white">📝 Note: </span>
-                          <span dangerouslySetInnerHTML={{ __html: currentCard.additionalNotes }} />
+                          <SafeHtml as="span" html={currentCard.additionalNotes} />
                         </div>
                       )}
                     </div>
@@ -774,11 +776,12 @@ const AnkiQuizViewer = () => {
                       </button>
 
                       {showDetailedBreakdown && (
-                        <div
-                          className="mt-3 p-4 bg-[#fcf9f2] dark:bg-zinc-900 rounded-xl border border-[#decfae] dark:border-white/10 text-xs sm:text-sm leading-relaxed space-y-3 select-text shadow-inner"
-                          onClick={(e) => e.stopPropagation()}
-                          dangerouslySetInnerHTML={{ __html: currentCard.detailedExplanation }}
-                        />
+                        <div onClick={(e) => e.stopPropagation()}>
+                          <SafeHtml
+                            className="mt-3 p-4 bg-[#fcf9f2] dark:bg-zinc-900 rounded-xl border border-[#decfae] dark:border-white/10 text-xs sm:text-sm leading-relaxed space-y-3 select-text shadow-inner"
+                            html={currentCard.detailedExplanation}
+                          />
+                        </div>
                       )}
                     </div>
                   )}
@@ -793,7 +796,7 @@ const AnkiQuizViewer = () => {
 
                   <div className="text-center py-1">
                     <div className={`text-3xl sm:text-4xl font-black text-emerald-700 dark:text-indigo-400 ${!showFurigana ? 'hide-furigana' : ''}`}>
-                      <span dangerouslySetInnerHTML={{ __html: currentCard.furigana || currentCard.expression }} />
+                      <SafeHtml as="span" html={currentCard.furigana || currentCard.expression} />
                     </div>
                     {currentCard.conciseMeaning && (
                       <div className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-200 mt-1">
@@ -808,14 +811,14 @@ const AnkiQuizViewer = () => {
                       <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-indigo-400">
                         📖 Example Sentence
                       </div>
-                      <div
+                      <SafeHtml
                         className={`font-bold text-base sm:text-lg text-gray-900 dark:text-white leading-relaxed ${!showFurigana ? 'hide-furigana' : ''}`}
-                        dangerouslySetInnerHTML={{ __html: currentCard.sentence }}
+                        html={currentCard.sentence}
                       />
                       {currentCard.sentenceEng && (
-                        <div
+                        <SafeHtml
                           className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 italic pt-0.5"
-                          dangerouslySetInnerHTML={{ __html: currentCard.sentenceEng }}
+                          html={currentCard.sentenceEng}
                         />
                       )}
                     </div>
@@ -827,9 +830,9 @@ const AnkiQuizViewer = () => {
                       <div className="text-xs font-black uppercase text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
                         <span>📖</span> Yomitan Dictionary Breakdown
                       </div>
-                      <div
+                      <SafeHtml
                         className="text-xs sm:text-sm text-gray-800 dark:text-gray-200 leading-relaxed yomitan-breakdown select-text"
-                        dangerouslySetInnerHTML={{ __html: currentCard.primaryDefinition }}
+                        html={currentCard.primaryDefinition}
                       />
                     </div>
                   )}
@@ -838,7 +841,7 @@ const AnkiQuizViewer = () => {
                   {currentCard.extraDefinitions && (
                     <div className="text-xs text-gray-700 dark:text-gray-300 bg-[#ede3ce] dark:bg-white/5 p-3 rounded-lg flex items-center gap-2">
                       <span className="font-bold">🏷️ Context:</span>
-                      <span dangerouslySetInnerHTML={{ __html: currentCard.extraDefinitions }} />
+                      <SafeHtml as="span" html={currentCard.extraDefinitions} />
                     </div>
                   )}
                 </div>
@@ -848,15 +851,15 @@ const AnkiQuizViewer = () => {
                   <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-black/10 dark:border-white/10">
                     <div className="flex items-baseline gap-3 flex-wrap">
                       <span className={`text-3xl sm:text-4xl font-black text-emerald-700 dark:text-indigo-400 ${!showFurigana ? 'hide-furigana' : ''}`}>
-                        <span dangerouslySetInnerHTML={{ __html: currentCard.furigana || currentCard.expression }} />
+                        <SafeHtml as="span" html={currentCard.furigana || currentCard.expression} />
                       </span>
                     </div>
                   </div>
 
                   {/* English Definition */}
-                  <div
+                  <SafeHtml
                     className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white"
-                    dangerouslySetInnerHTML={{ __html: currentCard.meaning }}
+                    html={currentCard.meaning}
                   />
 
                   {/* Context Sentence(s) with Bold Target Word */}
@@ -883,15 +886,15 @@ const AnkiQuizViewer = () => {
                                 </button>
                               )}
                             </div>
-                            <div
+                            <SafeHtml
                               className={`tsc-sentence ${!showFurigana ? 'hide-furigana' : ''} font-bold text-sm sm:text-base text-gray-900 dark:text-white leading-snug`}
-                              dangerouslySetInnerHTML={{ __html: st.ja }}
+                              html={st.ja}
                             />
                           </div>
                           {st.en && (
-                            <div
+                            <SafeHtml
                               className="text-[11px] sm:text-xs text-gray-700 dark:text-gray-300 italic pt-1 border-t border-black/5 dark:border-white/5"
-                              dangerouslySetInnerHTML={{ __html: st.en }}
+                              html={st.en}
                             />
                           )}
                         </div>
@@ -902,14 +905,14 @@ const AnkiQuizViewer = () => {
                       <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-indigo-400">
                         📖 Example Sentence
                       </div>
-                      <div
+                      <SafeHtml
                         className={`tsc-sentence ${!showFurigana ? 'hide-furigana' : ''} font-bold text-base sm:text-lg text-gray-900 dark:text-white leading-relaxed`}
-                        dangerouslySetInnerHTML={{ __html: currentCard.sentence }}
+                        html={currentCard.sentence}
                       />
                       {currentCard.sentenceEng && (
-                        <div
+                        <SafeHtml
                           className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 italic pt-0.5"
-                          dangerouslySetInnerHTML={{ __html: currentCard.sentenceEng }}
+                          html={currentCard.sentenceEng}
                         />
                       )}
                     </div>
@@ -919,18 +922,18 @@ const AnkiQuizViewer = () => {
                   {currentCard.notes && (
                     <div className="text-xs text-left text-gray-700 dark:text-gray-300 bg-[#ede3ce] dark:bg-white/5 p-3 rounded-lg flex items-start gap-2">
                       <span className="font-bold">📝</span>
-                      <span dangerouslySetInnerHTML={{ __html: currentCard.notes }} />
+                      <SafeHtml as="span" html={currentCard.notes} />
                     </div>
                   )}
                 </div>
               ) : (
                 <div className="space-y-3">
                   <div className={`text-2xl sm:text-3xl lg:text-4xl font-black text-emerald-700 dark:text-indigo-400 ${!showFurigana ? 'hide-furigana' : ''}`}>
-                    <span dangerouslySetInnerHTML={{ __html: currentCard.furigana || currentCard.expression }} />
+                    <SafeHtml as="span" html={currentCard.furigana || currentCard.expression} />
                   </div>
-                  <div
+                  <SafeHtml
                     className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white"
-                    dangerouslySetInnerHTML={{ __html: currentCard.meaning }}
+                    html={currentCard.meaning}
                   />
 
                   {currentCard.sentences && currentCard.sentences.length > 0 ? (
@@ -956,15 +959,15 @@ const AnkiQuizViewer = () => {
                                 </button>
                               )}
                             </div>
-                            <div
+                            <SafeHtml
                               className={`font-bold text-sm sm:text-base text-gray-900 dark:text-white leading-snug ${!showFurigana ? 'hide-furigana' : ''}`}
-                              dangerouslySetInnerHTML={{ __html: st.ja }}
+                              html={st.ja}
                             />
                           </div>
                           {st.en && (
-                            <div
+                            <SafeHtml
                               className="text-[11px] sm:text-xs text-gray-700 dark:text-gray-300 italic pt-1 border-t border-black/5 dark:border-white/5"
-                              dangerouslySetInnerHTML={{ __html: st.en }}
+                              html={st.en}
                             />
                           )}
                         </div>
@@ -972,14 +975,14 @@ const AnkiQuizViewer = () => {
                     </div>
                   ) : currentCard.sentence ? (
                     <div className="mt-2 p-3.5 rounded-xl bg-emerald-50/60 dark:bg-indigo-950/30 text-left text-xs sm:text-sm border border-emerald-200/50 dark:border-indigo-900/50 space-y-1.5">
-                      <div
+                      <SafeHtml
                         className={`font-bold text-sm sm:text-base text-gray-900 dark:text-white leading-relaxed ${!showFurigana ? 'hide-furigana' : ''}`}
-                        dangerouslySetInnerHTML={{ __html: currentCard.sentence }}
+                        html={currentCard.sentence}
                       />
                       {currentCard.sentenceEng && (
-                        <div
+                        <SafeHtml
                           className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 italic"
-                          dangerouslySetInnerHTML={{ __html: currentCard.sentenceEng }}
+                          html={currentCard.sentenceEng}
                         />
                       )}
                     </div>
@@ -988,7 +991,7 @@ const AnkiQuizViewer = () => {
                   {currentCard.notes && (
                     <div className="text-xs text-left text-gray-700 dark:text-gray-300 bg-[#ede3ce] dark:bg-white/5 p-3 rounded-lg flex items-start gap-2">
                       <span className="font-bold">📝</span>
-                      <span dangerouslySetInnerHTML={{ __html: currentCard.notes }} />
+                      <SafeHtml as="span" html={currentCard.notes} />
                     </div>
                   )}
                 </div>

@@ -5,6 +5,7 @@ import { getLoadedApkgDeck } from '../utils/apkgReader';
 import { stripAnkiHtml } from '../utils/ankiParser';
 import RawFieldsTable from './RawFieldsTable';
 import ThemeToggle from './ThemeToggle.jsx';
+import { SafeHtml } from './ui/SafeHtml';
 
 const SpeakerIcon = ({ onClick }) => (
   <button
@@ -648,9 +649,16 @@ const ApkgDeckViewerPage = () => {
                     />
                   )}
 
-                  <div className="text-xs font-bold text-gray-900 dark:text-white mb-1.5">
-                    {c.meaning}
-                  </div>
+                  {c.conciseMeaning ? (
+                    <div className="text-xs font-bold text-gray-900 dark:text-white mb-1.5">
+                      {c.conciseMeaning}
+                    </div>
+                  ) : (
+                    <SafeHtml
+                      className="text-xs font-bold text-gray-900 dark:text-white mb-1.5"
+                      html={c.meaning}
+                    />
+                  )}
 
                   {c.sentencePlain && (
                     <div className="text-[11px] text-gray-700 dark:text-gray-300 italic line-clamp-2">

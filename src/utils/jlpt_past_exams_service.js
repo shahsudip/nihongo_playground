@@ -29,10 +29,6 @@ export async function getPastExamsIndex(level = 'N3') {
       const resp = await fetch(`${cleanBase}data/jlpt_past_exams/${normLevel}/_index.json`);
       if (resp.ok) return await resp.json();
     } catch (_) {}
-    try {
-      const resp2 = await fetch(`/data/jlpt_past_exams/${normLevel}/_index.json`);
-      if (resp2.ok) return await resp2.json();
-    } catch (_) {}
     return null;
   };
 
@@ -77,10 +73,6 @@ export async function getPastExamById(examId, level = 'N3') {
     try {
       const resp = await fetch(`${cleanBase}data/jlpt_past_exams/${normLevel}/${normId}.json`);
       if (resp.ok) return await resp.json();
-    } catch (_) {}
-    try {
-      const resp2 = await fetch(`/data/jlpt_past_exams/${normLevel}/${normId}.json`);
-      if (resp2.ok) return await resp2.json();
     } catch (_) {}
     throw new Error(`Local exam file ${normId}.json not found`);
   };

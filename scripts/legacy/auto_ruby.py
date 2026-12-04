@@ -5,7 +5,7 @@ import requests
 import base64
 import time
 
-GEMINI_API_KEY = "AQ.Ab8RN6JW3j_WeBbJvYWrWtQYACZs7lP95A4DtglIXhhR6qAfYQ"
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
 def call_gemini(img_path, text):
     with open(img_path, "rb") as image_file:

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useJlptSrsQuiz } from "../hooks/useJlptSrsQuiz.jsx";
 import LoadingSpinner from "../utils/loading_spinner.jsx";
+import { SafeHtml } from "./ui/SafeHtml";
 
 const ScoreCounter = ({ score, totalIncorrect, mastered, numberOfQuestions, unseen }) => (
   <div className="score-counter-container">
@@ -129,7 +130,7 @@ const JlptQuiz = ({ quizId, quizTitle = "", level, category, source, onComplete,
             }
             return (
               <button key={idx} onClick={() => handleOptionClick(option)} className={buttonClass} disabled={isAnswered}>
-                {option}
+                <SafeHtml as="span" html={option} />
               </button>
             );
           })}

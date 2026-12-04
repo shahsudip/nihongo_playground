@@ -60,22 +60,33 @@ function speakJapanese(text) {
   window.speechSynthesis.speak(utter);
 }
 
+function cleanPlainText(text) {
+  return String(text || '')
+    .replace(/<rt[^>]*>[\s\S]*?<\/rt>/gi, '')
+    .replace(/<rp[^>]*>[\s\S]*?<\/rp>/gi, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;\/?(?:u|b|i|br|strong|em|ruby|rt|span|div|p)\b[^&]*&gt;/gi, '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/\*(.*?)\*/g, '$1')
+    .trim();
+}
+
 /**
  * Extract pre-enriched English sentence translation from block / questionObj / explanation if available
  */
 function extractPrecomputedEnglish(block, questionObj) {
-  if (block?.englishSentence) return block.englishSentence.trim();
-  if (questionObj?.englishSentence) return questionObj.englishSentence.trim();
+  if (block?.englishSentence) return cleanPlainText(block.englishSentence);
+  if (questionObj?.englishSentence) return cleanPlainText(questionObj.englishSentence);
 
   const html = String(block?.explanationHtml || '');
   const htmlMatch = html.match(/【(?:文脈・和訳|意味\s*\/\s*和訳|英文訳|英訳|English)】<\/strong>:\s*([^<]+)/i);
   if (htmlMatch && htmlMatch[1]) {
-    return htmlMatch[1].trim();
+    return cleanPlainText(htmlMatch[1]);
   }
   const md = String(questionObj?.explanation || block?.explanation || '');
   const mdMatch = md.match(/(?:-\s*\*\*English\*\*:\s*|\*\*(?:Context|Context\s*\/\s*English|English)\*\*:\s*)([^\n]+)/i);
   if (mdMatch && mdMatch[1]) {
-    return mdMatch[1].trim();
+    return cleanPlainText(mdMatch[1]);
   }
   return '';
 }
@@ -92,7 +103,7 @@ function buildCompleteJapaneseSentence(block) {
     .replace(/<[^>]+>/g, '')
     .replace(/^\d+[\.\)]\s*/, '')
     .trim();
-  const correctOpt = String(
+  const correctOpt = cleanPlainText(
     block?.cleanOptions?.[block?.correctOption?.index ?? 0] ||
     block?.correctOption?.text ||
     ''
@@ -190,6 +201,16 @@ const DethiTiengNhatN3Page = () => {
     historyRef.current = history;
   }, [history]);
 
+  const requestedTranslationsRef = useRef(new Set());
+  const translationEpochRef = useRef(0);
+  const lastSectionRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      translationEpochRef.current += 1;
+    };
+  }, []);
+
   const activeTestCode = paramTestNum ? String(paramTestNum) : null;
   const activePartId = paramPartId ? Number(paramPartId) : 1;
 
@@ -248,6 +269,8 @@ const DethiTiengNhatN3Page = () => {
     setIsChecked(false);
     setOpenScripts({});
     setEnTranslations({});
+    requestedTranslationsRef.current.clear();
+    translationEpochRef.current += 1;
     const qid = `dttn-n3-${activeTestCode}-${activePartId}`;
     const savedRecord = historyRef.current[qid];
     if (savedRecord?.selectedAnswers && Object.keys(savedRecord.selectedAnswers).length > 0) {
@@ -290,17 +313,24 @@ const DethiTiengNhatN3Page = () => {
 
   // Populate English translations for any answered questions (either pre-enriched or fetched live)
   useEffect(() => {
+    if (lastSectionRef.current !== currentSection) {
+      lastSectionRef.current = currentSection;
+      requestedTranslationsRef.current.clear();
+      translationEpochRef.current += 1;
+    }
     if (!currentSection) return;
-    let mounted = true;
+    const epoch = translationEpochRef.current;
     const blocks = currentSection.contentBlocks || [];
     const questions = currentSection.questions || [];
 
     Object.keys(selectedAnswers).forEach(qKey => {
-      if (enTranslations[qKey]) return;
+      if (requestedTranslationsRef.current.has(qKey)) return;
       const qNum = Number(qKey.replace('q_', ''));
       const block = blocks.find(b => b.type === 'question' && Number(b.questionNumber) === qNum);
       const qObj = questions.find(q => Number(q.number) === qNum);
       if (!block) return;
+
+      requestedTranslationsRef.current.add(qKey);
 
       const precomputed = extractPrecomputedEnglish(block, qObj);
       if (precomputed) {
@@ -311,17 +341,16 @@ const DethiTiengNhatN3Page = () => {
       const jpSentence = buildCompleteJapaneseSentence(block);
       if (jpSentence && !/^\d+番$/.test(jpSentence)) {
         fetchEnglishSentenceTranslation(jpSentence).then(enText => {
-          if (mounted && enText) {
+          if (translationEpochRef.current !== epoch) return;
+          if (enText) {
             setEnTranslations(prev => (prev[qKey] ? prev : { ...prev, [qKey]: enText }));
+          } else {
+            requestedTranslationsRef.current.delete(qKey);
           }
         });
       }
     });
-
-    return () => {
-      mounted = false;
-    };
-  }, [currentSection, selectedAnswers, enTranslations]);
+  }, [currentSection, selectedAnswers]);
 
   const isInstantMode = Boolean(currentSection);
 
@@ -459,6 +488,8 @@ const DethiTiengNhatN3Page = () => {
     setIsChecked(false);
     setOpenScripts({});
     setEnTranslations({});
+    requestedTranslationsRef.current.clear();
+    translationEpochRef.current += 1;
 
     if (activeTestCode && currentSection) {
       const qid = `dttn-n3-${activeTestCode}-${currentSection.partId}`;
@@ -933,7 +964,7 @@ const DethiTiengNhatN3Page = () => {
                                       onChange={() => handleSelectOption(qKey, optIdx)}
                                       disabled={isInstantMode ? userChoice !== undefined : isChecked}
                                     />
-                                    <span>{optText}</span>
+                                    <SafeHtml as="span" html={optText} />
                                   </label>
                                 );
                               })}

@@ -140,16 +140,33 @@ const loadCachedAttemptHistory = (currentUser = null) => {
   return historyMap;
 };
 
+const safeParseJsonObject = (raw) => {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
 const loadLocalHistory = (currentUser = null) => {
   const userKey = currentUser ? `userHistory_${currentUser.uid}` : null;
   const guestKey = 'userHistory_guest';
 
-  const userSaved = userKey ? localStorage.getItem(userKey) : null;
-  const guestSaved = localStorage.getItem(guestKey);
+  let userSaved = null;
+  let guestSaved = null;
+  try {
+    userSaved = userKey ? localStorage.getItem(userKey) : null;
+    guestSaved = localStorage.getItem(guestKey);
+  } catch (storageError) {
+    console.warn('Could not read local history:', storageError.message);
+  }
 
-  const baseMap = userSaved
-    ? JSON.parse(userSaved)
-    : (guestSaved ? JSON.parse(guestSaved) : {});
+  const baseMap =
+    safeParseJsonObject(userSaved) ||
+    safeParseJsonObject(guestSaved) ||
+    {};
 
   return mergeHistoryMaps(baseMap, loadCachedAttemptHistory(currentUser));
 };

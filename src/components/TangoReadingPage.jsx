@@ -5,6 +5,7 @@ import { useTheme } from '../context/ThemeContext.jsx';
 import LoadingSpinner from '../utils/loading_spinner.jsx';
 import { db } from '../firebaseConfig.js';
 import { collection, getDocs } from 'firebase/firestore';
+import { SafeHtml } from './ui/SafeHtml';
 import '../assets/tango_reading.css';
 
 // Eagerly load all local Tango raw JSON modules
@@ -942,7 +943,7 @@ export default function TangoReadingPage() {
                               onClick={() => setQuizAnswers(prev => ({ ...prev, [q.id]: opt }))}
                               className={`tango-quiz-option ${optClass}`}
                             >
-                              <span>{opt}</span>
+                              <SafeHtml as="span" html={opt} />
                               {isAnswered && opt === q.correct && <span className="text-xs font-bold text-emerald-600">✓ 正解</span>}
                               {isAnswered && userAns === opt && opt !== q.correct && <span className="text-xs font-bold text-red-500">✗ 不正解</span>}
                             </button>

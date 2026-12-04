@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { db } from "../firebaseConfig.js";
 import { doc, getDoc } from "firebase/firestore";
+import { SafeHtml } from "./ui/SafeHtml";
 
 const SectionHeader = ({ text }) => {
   return <h2 className="section-header">{text}</h2>;
@@ -66,7 +67,7 @@ const Question = ({ block }) => {
           <div key={index} className="option">
             <label>
               <input type="radio" name={`question-${block.questionNumber}`} />
-              {option}
+              <SafeHtml as="span" html={option} />
             </label>
           </div>
         ))}

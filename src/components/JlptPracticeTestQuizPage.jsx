@@ -19,6 +19,7 @@ import { JlptOmrAnswerSheet } from './ui/JlptOmrAnswerSheet';
 import { JlptScoreCertificateModal } from './ui/JlptScoreCertificateModal';
 import StarExplanationCard from './ui/StarExplanationCard';
 import StructuredExplanationView from './ui/StructuredExplanationView';
+import { SafeHtml } from './ui/SafeHtml';
 import { formatJlptRuby } from '../utils/jlptRubyParser.js';
 import { isStarQuestion } from '../utils/starQuestionExplainer.js';
 import { getCorrectAnswerExplanation } from '../utils/jlptExplanationHelper.js';
@@ -1429,11 +1430,17 @@ const JlptPracticeTestQuizPage = ({ isPastExam: propIsPastExam }) => {
                   <div className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
                     <div className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 mb-1 text-sm">
                       <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center font-bold">✓</span>
-                      <span>正解：選択肢 {currentQ.correct}（{currentQ.options?.[currentQ.correct - 1]}）</span>
+                      <span>
+                        正解：選択肢 {currentQ.correct}（
+                        <SafeHtml as="span" html={formatJlptRuby(currentQ.options?.[currentQ.correct - 1] || '')} />
+                        ）
+                      </span>
                     </div>
-                    <p className="text-xs sm:text-sm text-gray-800 dark:text-gray-200 leading-relaxed font-sans mt-1">
-                      {getCorrectAnswerExplanation(currentQ)}
-                    </p>
+                    <SafeHtml
+                      as="p"
+                      className="text-xs sm:text-sm text-gray-800 dark:text-gray-200 leading-relaxed font-sans mt-1"
+                      html={formatJlptRuby(getCorrectAnswerExplanation(currentQ))}
+                    />
                   </div>
                 )}
 
@@ -1533,7 +1540,6 @@ const JlptPracticeTestQuizPage = ({ isPastExam: propIsPastExam }) => {
         answers={answers}
         currentIndex={currentIndex}
         onSelectQuestion={handleSelectQuestion}
-        onSelectAnswer={(q, idx, optNum) => handleSelectAnswerForQuestion(q, idx, optNum)}
         testTitle={testData?.title}
         sectionTitle={currentSection?.title || '言語知識（文字・語彙）'}
         level={lvlUpper}
@@ -1567,9 +1573,6 @@ const JlptPracticeTestQuizPage = ({ isPastExam: propIsPastExam }) => {
           onSelectQuestion={(idx) => {
             handleSelectQuestion(idx);
             setShowMobileSheet(false);
-          }}
-          onSelectAnswer={(q, idx, optNum) => {
-            handleSelectAnswerForQuestion(q, idx, optNum);
           }}
           testTitle={testData?.title}
           sectionTitle={currentSection?.title || '言語知識（文字・語彙）'}

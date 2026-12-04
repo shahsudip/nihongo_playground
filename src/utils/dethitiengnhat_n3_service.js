@@ -29,16 +29,6 @@ export async function getDethiN3Index() {
     }
   } catch (_) {}
 
-  try {
-    const resp2 = await fetch('/data/dethitiengnhat_n3/_index.json');
-    if (resp2.ok) {
-      const data2 = await resp2.json();
-      if (data2 && Array.isArray(data2.tests) && data2.tests.length > 0) {
-        return data2;
-      }
-    }
-  } catch (_) {}
-
   // 2. Fallback to Firestore `dethitiengnhat_n3/{test_sets, past_questions}/exams`
   try {
     const [tsSnap, pqSnap] = await withTimeout(
@@ -179,14 +169,6 @@ export async function getDethiN3Test(testNumberOrId) {
     if (resp.ok) {
       const data = await resp.json();
       return ensureJlptScoring(data);
-    }
-  } catch (_) {}
-
-  try {
-    const resp2 = await fetch(`/data/dethitiengnhat_n3/${testId}.json`);
-    if (resp2.ok) {
-      const data2 = await resp2.json();
-      return ensureJlptScoring(data2);
     }
   } catch (_) {}
 

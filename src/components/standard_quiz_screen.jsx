@@ -6,6 +6,7 @@ import { db } from '../firebaseConfig.js';
 import { doc, getDoc, setDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { formatDateTime } from '../utils/formatters.jsx';
 import LoadingSpinner from '../utils/loading_spinner.jsx';
+import { SafeHtml } from './ui/SafeHtml';
 
 // -------------------------
 // Small UI subcomponents
@@ -156,7 +157,7 @@ const Quiz = ({ quizContent = [], quizTitle = '', quizType = 'kanji', onComplete
                     disabled={isAnswered}
                   >
                     <span className="exam-option-number">{idx + 1}</span>
-                    <span className="exam-option-text">{option}</span>
+                    <SafeHtml as="span" className="exam-option-text" html={option} />
                     {isAnswered && isCorrectAnswer && <span className="exam-option-icon">〇</span>}
                     {isAnswered && isSelected && !isCorrectAnswer && <span className="exam-option-icon">✕</span>}
                   </button>

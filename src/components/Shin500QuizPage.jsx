@@ -10,6 +10,7 @@ import { STATIC_BOOKS } from '../data/static_books_catalog.js';
 import { ExitConfirmModal } from './ui/ExitConfirmModal.jsx';
 import { ResetConfirmModal } from './ui/ResetConfirmModal.jsx';
 import StarExplanationCard, { FormattedExplanationText } from './ui/StarExplanationCard.jsx';
+import { SafeHtml } from './ui/SafeHtml.jsx';
 import { isStarQuestion } from '../utils/starQuestionExplainer.js';
 import '../assets/shin500_drill.css';
 
@@ -833,7 +834,7 @@ const Shin500QuizPage = ({ bookId: propBookId }) => {
                       解説 • Explanation & Insights
                     </span>
                     <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 ml-1">
-                      正解：{currentCorrectInfo.index !== null && currentCorrectInfo.index !== -1 ? `選択肢 ${currentCorrectInfo.index + 1}` : ''} {currentCorrectInfo.text ? `(${currentCorrectInfo.text})` : ''}
+                      正解：{currentCorrectInfo.index !== null && currentCorrectInfo.index !== -1 ? `選択肢 ${currentCorrectInfo.index + 1}` : ''} {currentCorrectInfo.text ? <> (<SafeHtml as="span" html={currentCorrectInfo.text} />)</> : ''}
                     </span>
                   </div>
 

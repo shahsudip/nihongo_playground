@@ -23,7 +23,7 @@ initializeApp({ credential: cert(JSON.parse(fs.readFileSync(serviceAccountPath, 
 const db = getFirestore();
 
 // ── Config ──────────────────────────────────────────────────────────────────
-const GEMINI_API_KEY = 'AQ.Ab8RN6JW3j_WeBbJvYWrWtQYACZs7lP95A4DtglIXhhR6qAfYQ';
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const GEMINI_URL     = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
 
 // Update START_PAGE to match where Topic 9 actually begins in the book.

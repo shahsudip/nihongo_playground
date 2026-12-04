@@ -12,7 +12,6 @@ export const JlptOmrAnswerSheet = ({
   answers = {},
   currentIndex = 0,
   onSelectQuestion,
-  onSelectAnswer,
   testTitle = 'JLPT 模擬試験',
   sectionTitle = '言語知識（文字・語彙）',
   level = 'N3',
@@ -160,7 +159,7 @@ export const JlptOmrAnswerSheet = ({
                     ? 'bg-emerald-500/15 border-emerald-500 ring-2 ring-emerald-500/50 shadow-sm scale-[1.01]'
                     : 'bg-white/70 dark:bg-zinc-800/40 border-gray-200/80 dark:border-zinc-800 hover:bg-gray-100/80 dark:hover:bg-zinc-800'
                 }`}
-                title={`Question ${idx + 1}`}
+                title={`Jump to Question ${idx + 1}`}
               >
                 {/* Question Number */}
                 <div className="flex items-center gap-1.5 w-12 shrink-0">
@@ -200,19 +199,13 @@ export const JlptOmrAnswerSheet = ({
                     }
 
                     return (
-                      <button
+                      <span
                         key={optIdx}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectQuestion(idx);
-                          onSelectAnswer(q, idx, optNum);
-                        }}
-                        className={bubbleClass}
-                        title={`Q${idx + 1} - (${optNum})`}
+                        aria-hidden="true"
+                        className={`${bubbleClass} pointer-events-none`}
                       >
                         {optNum}
-                      </button>
+                      </span>
                     );
                   })}
                 </div>
