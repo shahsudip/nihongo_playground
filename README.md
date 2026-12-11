@@ -2,7 +2,7 @@
 
 An interactive **JLPT N5–N1, NAT-TEST, and JFT-Basic** Japanese learning web application featuring a **Gamified Adventure UI** (chunky 3D tactile buttons, winding island study maps, Shiba Sensei mascot, Hanko `済` stamps, and full light/dark mode parity), 68+ official past exams, digitized Japanese textbooks, Anki `.apkg` browser playback, FSRS-5 spaced repetition, and an optional **Gemini AI Hard Mode** Kanji & Vocabulary exam generator.
 
-**[Live Demo](https://shahsudip.github.io/nihongo_playground/#/levels)**
+> **Live Website**: [https://shahsudip.github.io/nihongo_playground/](https://shahsudip.github.io/nihongo_playground/)
 
 ---
 
