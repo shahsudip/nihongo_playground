@@ -39,7 +39,7 @@ jobs:
 
       - name: Build project
         env:
-          VITE_AI_EXAM_WORKER_URL: ${{ vars.VITE_AI_EXAM_WORKER_URL }}
+          VITE_AI_EXAM_WORKER_URL: ${{ vars.VITE_AI_EXAM_WORKER_URL || 'https://nihongo-playground-ai-exam.sudipsah30.workers.dev/api/generate-level-check' }}
         run: npm run build
 
       - name: Upload Pages artifact
