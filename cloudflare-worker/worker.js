@@ -74,13 +74,13 @@ STRICT RULES:
 1. NO Grammar, NO Reading Passages, NO Listening. ONLY Kanji & Vocabulary.
 2. Base every question on the shuffled ${level} Kanji & Vocabulary list below.
 3. Exact 4-section order (20 questions total):
-   - Q1-Q5 ("kanji_reading" / "問題1 漢字読み"): Natural Japanese sentence with target Kanji underlined using <u>...</u>. All 4 options MUST be hiragana.
+   - Q1-Q5 ("kanji_reading" / "問題1 漢字読み"): Natural Japanese sentence with the EXACT target word underlined using <u>...</u>. The underlined part MUST match the length/scope of the options (e.g., if options are "つたわる", underline <u>伝わる</u>; if options are "でんとう", underline <u>伝統</u>). All 4 options MUST be pure hiragana.
    - Q6-Q10 ("kanji_writing" / "問題2 表記"): Natural Japanese sentence with target hiragana underlined using <u>...</u>. All 4 options MUST contain Kanji.
    - Q11-Q15 ("vocab_context" / "問題3 文脈規定"): Natural Japanese sentence with （　　　） blank.
    - Q16-Q20 ("vocab_usage" / "問題4 言い換え・用法"): Synonym paraphrase (<u>target</u>) or correct sentence usage.
-4. Make distractors genuinely confusing (rendaku/dakuten traps, long-vowel traps, small っ traps, lookalike kanji, near-synonym collocations). Distribute "correct" (1..4) evenly.
-5. Every item MUST include a clean HTML "explanation" using ONLY <b> and <br/> (NO markdown ** or ###):
-   "<b>【正解】X. (answer)</b><br/><b>【解説】</b>Meaning, reading, and natural English translation.<br/><b>【誤答の罠】</b>Why the tricky distractors are wrong."
+4. Put the ONE unequivocally correct answer in "correctOption" and put 3 genuinely confusing WRONG answers in "distractors" (rendaku/dakuten traps, long-vowel traps, small っ traps, lookalike kanji, near-synonym collocations). Every distractor MUST be strictly wrong and different from "correctOption".
+5. Every item MUST include a clean HTML "explanation" using ONLY <b> and <br/> (NO markdown ** or ###, NO option numbers since options will be shuffled):
+   "<b>【解説】</b>Meaning, reading, and natural English translation.<br/><b>【誤答の罠】</b>Why the tricky distractors are wrong."
 
 SHUFFLED ${level} KANJI LIST:
 ${kanjiBlock || `(Use authentic JLPT ${level} Kanji)`}
@@ -99,11 +99,11 @@ Return ONLY a valid JSON array of 20 objects.`;
           typeLabel: { type: 'STRING' },
           instructions: { type: 'STRING' },
           stem: { type: 'STRING' },
-          options: { type: 'ARRAY', items: { type: 'STRING' } },
-          correct: { type: 'INTEGER' },
+          correctOption: { type: 'STRING' },
+          distractors: { type: 'ARRAY', items: { type: 'STRING' } },
           explanation: { type: 'STRING' },
         },
-        required: ['examSection', 'typeLabel', 'instructions', 'stem', 'options', 'correct', 'explanation'],
+        required: ['examSection', 'typeLabel', 'instructions', 'stem', 'correctOption', 'distractors', 'explanation'],
       },
     };
 
@@ -142,15 +142,37 @@ Return ONLY a valid JSON array of 20 objects.`;
 
     const list = Array.isArray(parsed) ? parsed : [];
     const validSections = new Set(['kanji_reading', 'kanji_writing', 'vocab_context', 'vocab_usage']);
+    const cleanOpt = (s) => String(s || '').replace(/^[1-4][.．、\s　]+/, '').trim();
+    const shuffleFour = (arr) => {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+
     const now = Date.now();
     const questions = list
-      .filter((q) => q && typeof q.stem === 'string' && q.stem.trim() && Array.isArray(q.options) && q.options.length === 4)
+      .filter((q) => {
+        if (!q || typeof q.stem !== 'string' || !q.stem.trim()) return false;
+        const ans = cleanOpt(q.correctOption);
+        if (!ans || !Array.isArray(q.distractors)) return false;
+        const uniqueWrong = [...new Set(q.distractors.map(cleanOpt).filter((d) => d && d !== ans))];
+        return uniqueWrong.length >= 3;
+      })
       .slice(0, 20)
       .map((q, idx) => {
         const sec = validSections.has(q.examSection) ? q.examSection : 'vocab_context';
-        const c = Number(q.correct);
-        const safeCorrect = c >= 1 && c <= 4 ? c : 1;
-        const cleanOptions = q.options.map((o) => String(o).replace(/^[1-4][.．、\s　]+/, '').trim());
+        const ans = cleanOpt(q.correctOption);
+        const uniqueWrong = [...new Set(q.distractors.map(cleanOpt).filter((d) => d && d !== ans))].slice(0, 3);
+        const options = shuffleFour([ans, ...uniqueWrong]);
+        const correct = options.indexOf(ans) + 1;
+        const rawExp = String(q.explanation || '')
+          .replace(/^<b>【正解】[\s\S]*?<\/b>\s*(<br\s*\/?>\s*)?/i, '')
+          .trim();
+        const explanation = `<b>【正解】${correct}. ${ans}</b>${rawExp ? `<br/>${rawExp}` : ''}`;
+
         return {
           id: `ai-${level.toLowerCase()}-${now}-${idx}`,
           questionNumber: idx + 1,
@@ -160,9 +182,10 @@ Return ONLY a valid JSON array of 20 objects.`;
           typeLabel: q.typeLabel || '文字・語彙',
           instructions: q.instructions || '最もよいものを、１・２・３・４から一つ選びなさい。',
           stem: q.stem.trim(),
-          options: cleanOptions,
-          correct: safeCorrect,
-          explanation: String(q.explanation || `<b>【正解】${safeCorrect}. ${cleanOptions[safeCorrect - 1]}</b>`).trim(),
+          options,
+          correct,
+          correctOption: ans,
+          explanation,
           sourceType: 'ai_generated',
           sourceLabel: `✨ AI Generated (${level} Kanji & Vocab)`,
           sourceRoute: `/levels/${level.toLowerCase()}/vocabulary-list`,
