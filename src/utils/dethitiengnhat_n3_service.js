@@ -29,13 +29,10 @@ export async function getDethiN3Index() {
     }
   } catch (_) {}
 
-  // 2. Fallback to Firestore `dethitiengnhat_n3/{test_sets, past_questions}/exams`
+  // 2. Fallback to Firestore `dethitiengnhat_n3/test_sets/exams` (Mock Tests only; Past Exams live in jlpt_past_exams)
   try {
-    const [tsSnap, pqSnap] = await withTimeout(
-      Promise.all([
-        getDocs(collection(db, COLLECTION_NAME, 'test_sets', 'exams')),
-        getDocs(collection(db, COLLECTION_NAME, 'past_questions', 'exams')),
-      ]),
+    const tsSnap = await withTimeout(
+      getDocs(collection(db, COLLECTION_NAME, 'test_sets', 'exams')),
       2500
     );
     const toMeta = (d, fallbackType) => {
@@ -69,16 +66,16 @@ export async function getDethiN3Index() {
         sections,
       };
     };
-    const mockTests = tsSnap.docs.map(d => toMeta(d, 'mock_test'));
-    const pastExams = pqSnap.docs.map(d => toMeta(d, 'past_exam'));
-    const tests = [...mockTests, ...pastExams];
-    if (tests.length > 0) {
+    const mockTests = tsSnap.docs
+      .map(d => toMeta(d, 'mock_test'))
+      .filter(t => t.categoryType !== 'past_exam' && !/^20\d{4}$/.test(String(t.testNumber || '')));
+    if (mockTests.length > 0) {
       return {
         level: 'N3',
-        totalTests: tests.length,
+        totalTests: mockTests.length,
         mockTestsCount: mockTests.length,
-        pastExamsCount: pastExams.length,
-        tests,
+        pastExamsCount: 0,
+        tests: mockTests,
       };
     }
   } catch (_) {}

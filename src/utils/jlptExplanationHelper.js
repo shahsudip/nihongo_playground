@@ -37,22 +37,43 @@ export function getCorrectAnswerExplanation(q) {
     ? (typeof q.options[correctIdx] === 'string' ? q.options[correctIdx] : q.correctOption || '')
     : (q.correctOption || '');
 
-  // 1. If upstream already had a non-empty explanation for this specific option, use it!
+  const isStubExp = (str) =>
+    !str ||
+    /^(?:正解|Correct)[:：]?\s*[1-4１-４]?(?:\s*[（(].*[)）])?$/.test(str.trim()) ||
+    str.trim().startsWith('Reference:');
+
+  // 1. If upstream already had a real (non-stub) explanation for this option, use it
   const upstreamOptionExp = q.explanations?.[correctIdx];
-  if (upstreamOptionExp && upstreamOptionExp.trim().length > 0) {
+  if (upstreamOptionExp && upstreamOptionExp.trim().length > 0 && !isStubExp(upstreamOptionExp)) {
     return upstreamOptionExp.trim();
   }
 
-  // 2. If general question explanation exists, check if it's usable
-  if (q.explanation && typeof q.explanation === 'string' && q.explanation.trim().length > 0) {
+  // 2. If general non-stub explanation exists, use it
+  if (q.explanation && typeof q.explanation === 'string' && !isStubExp(q.explanation)) {
     return q.explanation.trim();
   }
 
-  // 3. Synthesize based on question type
-  const type = q.type || '';
+  // 3. Synthesize based on question type or mondai + stem heuristics
+  let type = q.type || '';
   const typeLabel = q.typeLabel || '';
+  const idStr = String(q.id || '');
+  const mondaiNum = Number(q.mondai) || 0;
   const targetWord = extractTargetWordFromStem(q.stem || '');
   const cleanStem = cleanStemText(q.stem || '');
+
+  if (!type && !typeLabel) {
+    if (idStr.includes('listening') || q.audioUrl || q.audioLocal) {
+      type = 'listening';
+    } else if (idStr.includes('grammar') || idStr.includes('dokkai') || q.context) {
+      type = q.context ? 'reading' : 'grammar';
+    } else if (idStr.includes('vocab') || idStr.includes('goi') || idStr.includes('gengo')) {
+      if (mondaiNum === 1) type = 'kanji_reading';
+      else if (mondaiNum === 2) type = 'orthography';
+      else if (mondaiNum === 3) type = 'context';
+      else if (mondaiNum === 4) type = 'paraphrase';
+      else if (mondaiNum === 5) type = 'usage';
+    }
+  }
 
   if (type === 'kanji_reading' || typeLabel === '漢字読み') {
     if (targetWord) {

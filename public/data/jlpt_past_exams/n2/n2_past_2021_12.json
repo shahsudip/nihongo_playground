@@ -642,7 +642,7 @@
           "audioUrl": "",
           "stem": "傾向",
           "options": [
-            "ファッション誌によると、今年は黄色が傾向するそうだ&nbsp;",
+            "ファッション誌によると、今年は黄色が傾向するそうだ",
             "最近では家族がばらばらに食事する傾向がある。",
             "姉は日本文学の研究に傾向している。",
             "この坂は傾向がきつくて、自転車だとつらい。"
@@ -684,7 +684,7 @@
           "position": 30,
           "mondai": 7,
           "audioUrl": "",
-          "stem": "A「田中さんに話があるんだけど、今、会議中？」B「うん。」A「じゃあ、会議が終わるのを待つ(&nbsp; &nbsp; &nbsp;)ないね。」",
+          "stem": "A「田中さんに話があるんだけど、今、会議中？」B「うん。」A「じゃあ、会議が終わるのを待つ( )ないね。」",
           "options": [
             "しか",
             "だけ",
@@ -706,7 +706,7 @@
           "position": 31,
           "mondai": 7,
           "audioUrl": "",
-          "stem": "この 道路 拡張 計画 を (&nbsp; &nbsp; &nbsp;) に あたっ て は 、 市 民 の 皆様 の ご 理解 が 必要 で す 。",
+          "stem": "この 道路 拡張 計画 を ( ) に あたっ て は 、 市 民 の 皆様 の ご 理解 が 必要 で す 。",
           "options": [
             "進めた",
             "進める",
@@ -728,7 +728,7 @@
           "position": 32,
           "mondai": 7,
           "audioUrl": "",
-          "stem": "今日 の 試合 は 大 雪 で 延期 に っ な た 。 (&nbsp; &nbsp; &nbsp;) と の 時 期 に 大 寺 に る な と は 思わ な か っ\r\nた 。",
+          "stem": "今日 の 試合 は 大 雪 で 延期 に っ な た 。 ( ) と の 時 期 に 大 寺 に る な と は 思わ な か っ\r\nた 。",
           "options": [
             "一 体",
             "二度と",
@@ -750,7 +750,7 @@
           "position": 33,
           "mondai": 7,
           "audioUrl": "",
-          "stem": "水泳クラブの山田コーチは、私たちにとってコーチ(&nbsp; &nbsp; )兄のような存在です。",
+          "stem": "水泳クラブの山田コーチは、私たちにとってコーチ( )兄のような存在です。",
           "options": [
             "に限らず",
             "なしには",
@@ -772,7 +772,7 @@
           "position": 34,
           "mondai": 7,
           "audioUrl": "",
-          "stem": "X社の健康食品はテレビ番組で紹介(&nbsp; &nbsp; )以来、とても売れている",
+          "stem": "X社の健康食品はテレビ番組で紹介( )以来、とても売れている",
           "options": [
             "され て",
             "される",
@@ -794,7 +794,7 @@
           "position": 35,
           "mondai": 7,
           "audioUrl": "",
-          "stem": "（店で）A「このシャツ、かわいい。でも、会社に着ていくには派手かな。」B「うん。デートで着る(&nbsp; &nbsp; &nbsp;)、仕事には派手すぎるよ。",
+          "stem": "（店で）A「このシャツ、かわいい。でも、会社に着ていくには派手かな。」B「うん。デートで着る( )、仕事には派手すぎるよ。",
           "options": [
             "にしては",
             "としたら",
@@ -816,7 +816,7 @@
           "position": 36,
           "mondai": 7,
           "audioUrl": "",
-          "stem": "娘は、社会人（&nbsp; &nbsp; &nbsp;）朝一人で起きられない。私が起こさないといつまでも寝ている。",
+          "stem": "娘は、社会人（ ）朝一人で起きられない。私が起こさないといつまでも寝ている。",
           "options": [
             "にもなって",
             "にもなれば",
@@ -838,7 +838,7 @@
           "position": 37,
           "mondai": 7,
           "audioUrl": "",
-          "stem": "友達は、お茶でうがいを（&nbsp; &nbsp; &nbsp;）、風邪をひかなくなったらしい。私も始めてみようと思う。",
+          "stem": "友達は、お茶でうがいを（ ）、風邪をひかなくなったらしい。私も始めてみようと思う。",
           "options": [
             "しようとすれば",
             "しようとしたことで",
@@ -860,15 +860,15 @@
           "position": 38,
           "mondai": 7,
           "audioUrl": "",
-          "stem": "彼女があのとき何を考えていたのか知りたいけれど、今はもう会うこともないので（&nbsp; &nbsp; &nbsp;）。",
+          "stem": "彼女があのとき何を考えていたのか知りたいけれど、今はもう会うこともないので（ ）。",
           "options": [
             "確かめかねない",
-            "確かめるほかない&nbsp;",
-            "確かめようがない&nbsp;",
+            "確かめるほかない",
+            "確かめようがない",
             "確かめるわけではない"
           ],
           "correct": 3,
-          "correctOption": "確かめようがない&nbsp;",
+          "correctOption": "確かめようがない",
           "explanations": [
             "",
             "",
@@ -882,7 +882,7 @@
           "position": 39,
           "mondai": 7,
           "audioUrl": "",
-          "stem": "（不動産屋で）店員「お客様、本日いくつかのお部屋を（&nbsp; &nbsp; &nbsp; ）が、ご希望に合うお部屋はございましたか。」客「最初の部屋がいいなと思ったんですが、ちょっと検討させてください。」",
+          "stem": "（不動産屋で）店員「お客様、本日いくつかのお部屋を（ ）が、ご希望に合うお部屋はございましたか。」客「最初の部屋がいいなと思ったんですが、ちょっと検討させてください。」",
           "options": [
             "参りました",
             "拝見しました",
@@ -904,7 +904,7 @@
           "position": 40,
           "mondai": 7,
           "audioUrl": "",
-          "stem": "カレーを大量に作りすぎて、一人では食べ（&nbsp; &nbsp; &nbsp; ）と思ったので、友人をよんで食べた。",
+          "stem": "カレーを大量に作りすぎて、一人では食べ（ ）と思ったので、友人をよんで食べた。",
           "options": [
             "切れるかもしれない",
             "切れそうにない",
@@ -926,7 +926,7 @@
           "position": 41,
           "mondai": 7,
           "audioUrl": "",
-          "stem": "最近は毎月決まった金額でかけ放題の国際電話サービスがある。私が留学していたときにもそんなサービスがあったら（&nbsp; &nbsp; &nbsp; ）。",
+          "stem": "最近は毎月決まった金額でかけ放題の国際電話サービスがある。私が留学していたときにもそんなサービスがあったら（ ）。",
           "options": [
             "どれだけよかった",
             "どれだけよかったか",
@@ -948,7 +948,7 @@
           "position": 42,
           "mondai": 8,
           "audioUrl": "",
-          "stem": "もう酒は飲まないと&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;☆&nbsp;&nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp; &nbsp; &nbsp; &nbsp; 絶対に守りたい",
+          "stem": "もう酒は飲まないと ☆ 絶対に守りたい",
           "options": [
             "決めた",
             "どんなに",
@@ -970,7 +970,7 @@
           "position": 43,
           "mondai": 8,
           "audioUrl": "",
-          "stem": "必要のない物でも、欲しくなると&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; ☆&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; しまう。",
+          "stem": "必要のない物でも、欲しくなると ☆ しまう。",
           "options": [
             "買わずには",
             "すぐ買って",
@@ -992,7 +992,7 @@
           "position": 44,
           "mondai": 8,
           "audioUrl": "",
-          "stem": "パソコンの電源を入れたのだが、画面に「お待ちください」という&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; ☆&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;、電源を入れ直した。",
+          "stem": "パソコンの電源を入れたのだが、画面に「お待ちください」という ☆ 、電源を入れ直した。",
           "options": [
             "待っても",
             "何分",
@@ -1014,9 +1014,9 @@
           "position": 45,
           "mondai": 8,
           "audioUrl": "",
-          "stem": "（電話で）A「すみません、来週の２時からの会議ですが、その時間、別の用件が入ってしまいまして……。もしそちらのご都合が&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; ☆&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;、いかがでしょうか。」B「こちらは大丈夫ですよ。」",
+          "stem": "（電話で）A「すみません、来週の２時からの会議ですが、その時間、別の用件が入ってしまいまして……。もしそちらのご都合が ☆ 、いかがでしょうか。」B「こちらは大丈夫ですよ。」",
           "options": [
-            "ありがたいんですが&nbsp;",
+            "ありがたいんですが",
             "変更していただけると",
             "４時以降に",
             "よろしければ"
@@ -1036,15 +1036,15 @@
           "position": 46,
           "mondai": 8,
           "audioUrl": "",
-          "stem": "20年前に初めてこの歌手の歌を聴いたとき、&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; ☆&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;。",
+          "stem": "20年前に初めてこの歌手の歌を聴いたとき、 ☆ 。",
           "options": [
             "と思った",
             "よく覚えている",
-            "のを&nbsp;",
+            "のを",
             "なんて美しい声なんだろう"
           ],
           "correct": 3,
-          "correctOption": "のを&nbsp;",
+          "correctOption": "のを",
           "explanations": [
             "",
             "",
@@ -1179,7 +1179,7 @@
           "stem": "（2）以下は、池林市の市民文化センターに届いたメールである。池林市民文化センターご担当者様3月に文化センターで行われる市民文化祭用のポスターについてお願いがあります。ホームページには、サークルの代表者が直接センターの受付に持参するようにと書いてありますが、仕事の都合で、受付が開いている平日の開館時間には伺うことができません。そのため郵送での提出を認めていただくことはできませんでしょうか。ポスターは、ホームページの指示にしたがって問題なく作成できていると思います。お忙しいところすみませんが、ご回答いただけますようよろしくお願いいたします。市民絵画サークルぽぷら代表　　山下達次このメールの用件は何か。",
           "options": [
             "ポスターの作り方に間違いがないか確認してほしい。",
-            "ポスターの提出が遅れることを許可してほしい。&nbsp;",
+            "ポスターの提出が遅れることを許可してほしい。",
             "ポスターを休日に提出させてほしい。",
             "ポスターを郵送で提出させてほしい。"
           ],
@@ -1266,13 +1266,13 @@
           "audioUrl": "",
           "stem": "「僕はやりたくないな。」とあるが、T男はなぜ「いいところ探し」をやりたくないと言ったのか。",
           "options": [
-            "自分自身の長所が見つけられないから&nbsp;",
+            "自分自身の長所が見つけられないから",
             "自分の良さを書くのがはずかしいから",
             "友達の長所を見つけるのは難しいから",
             "友達のことがまだよくわからないから"
           ],
           "correct": 1,
-          "correctOption": "自分自身の長所が見つけられないから&nbsp;",
+          "correctOption": "自分自身の長所が見つけられないから",
           "explanations": [
             "",
             "",
@@ -1602,7 +1602,7 @@
           "position": 0,
           "mondai": 1,
           "audioUrl": "",
-          "stem": "1番&nbsp;&nbsp;\n                        \n                            \n                                @@PLUGINFILE@@/md1-1.mp3?time=1661767294809\n                            \n                        \n                    &nbsp;",
+          "stem": "1番 \n \n \n @@PLUGINFILE@@/md1-1.mp3?time=1661767294809",
           "options": [
             "土曜クラスに空きがあるか調べる",
             "山田さんにれんらくする",
@@ -1624,7 +1624,7 @@
           "position": 1,
           "mondai": 1,
           "audioUrl": "",
-          "stem": "2番&nbsp;&nbsp;\n                        \n                            \n                                @@PLUGINFILE@@/md1-2.mp3?time=1661767321674\n                            \n                        \n                    &nbsp;",
+          "stem": "2番 \n \n \n @@PLUGINFILE@@/md1-2.mp3?time=1661767321674",
           "options": [
             "雑草をぬく",
             "なえをうえる位置の目印を付ける",
@@ -1646,7 +1646,7 @@
           "position": 2,
           "mondai": 1,
           "audioUrl": "",
-          "stem": "3番&nbsp;&nbsp;\n                        \n                            \n                                @@PLUGINFILE@@/md1-3.mp3?time=1661767345042\n                            \n                        \n                    &nbsp;",
+          "stem": "3番 \n \n \n @@PLUGINFILE@@/md1-3.mp3?time=1661767345042",
           "options": [
             "アルバイト先の友達にゆずる",
             "ボランティア団体にきふする",
@@ -1668,7 +1668,7 @@
           "position": 3,
           "mondai": 1,
           "audioUrl": "",
-          "stem": "4番&nbsp;&nbsp;\n                        \n                            \n                                @@PLUGINFILE@@/md1-4.mp3?time=1661767362211\n                            \n                        \n                    &nbsp;",
+          "stem": "4番 \n \n \n @@PLUGINFILE@@/md1-4.mp3?time=1661767362211",
           "options": [
             "全体のこうせい",
             "どうにゅうの部分",
@@ -1690,7 +1690,7 @@
           "position": 4,
           "mondai": 1,
           "audioUrl": "",
-          "stem": "5番&nbsp;&nbsp;\n                        \n                            \n                                @@PLUGINFILE@@/md1-5.mp3?time=1661767379703\n                            \n                        \n                    &nbsp;",
+          "stem": "5番 \n \n \n @@PLUGINFILE@@/md1-5.mp3?time=1661767379703",
           "options": [
             "1",
             "2",
@@ -1712,7 +1712,7 @@
           "position": 5,
           "mondai": 2,
           "audioUrl": "https://trynihongo.com/upload/mooddata/0c/2b/0c2b07fd74ce4c6dde5ba52d187f61477a262ba7",
-          "stem": "1番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "1番",
           "options": [
             "おいしい野菜を食べたいから",
             "家で作る方が安心だから",
@@ -1734,7 +1734,7 @@
           "position": 6,
           "mondai": 2,
           "audioUrl": "https://trynihongo.com/upload/mooddata/db/dd/dbdd908fa7a126d474726da9a0d00f973b48ff17",
-          "stem": "2番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "2番",
           "options": [
             "夜間の時給が高いから",
             "友人といっしょに働けて楽しいから",
@@ -1756,7 +1756,7 @@
           "position": 7,
           "mondai": 2,
           "audioUrl": "https://trynihongo.com/upload/mooddata/81/4e/814ec28a012fa8506d7dd05281fce36364dad00e",
-          "stem": "3番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "3番",
           "options": [
             "しんらいできるデータを使って書くこと",
             "引用と自分の考えを区別して書くこと",
@@ -1778,7 +1778,7 @@
           "position": 8,
           "mondai": 2,
           "audioUrl": "https://trynihongo.com/upload/mooddata/2b/2c/2b2cb7099d818ea38bed33063bbad32b4145a28b",
-          "stem": "4番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "4番",
           "options": [
             "商品をサイ別にならべる",
             "商品を色別にならべる",
@@ -1800,7 +1800,7 @@
           "position": 9,
           "mondai": 2,
           "audioUrl": "https://trynihongo.com/upload/mooddata/53/70/53704121ee5571bc75514e22dba1db806a2a50da",
-          "stem": "5番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "5番",
           "options": [
             "コーヒー",
             "花",
@@ -1822,15 +1822,15 @@
           "position": 10,
           "mondai": 2,
           "audioUrl": "https://trynihongo.com/upload/mooddata/e0/c9/e0c91d4da8bd640ff9fbc791d3609328f8d1bde3",
-          "stem": "6番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "6番",
           "options": [
             "仲間とサッカーをする",
             "ランニングをして汗を流す",
-            "妻とウォーキングする&nbsp;",
+            "妻とウォーキングする",
             "家族と旅行に行く"
           ],
           "correct": 3,
-          "correctOption": "妻とウォーキングする&nbsp;",
+          "correctOption": "妻とウォーキングする",
           "explanations": [
             "",
             "",
@@ -1844,7 +1844,7 @@
           "position": 11,
           "mondai": 3,
           "audioUrl": "https://trynihongo.com/upload/mooddata/90/00/9000d56c1a5b4c3bcfa0c5ed2b6567f6736201ab",
-          "stem": "1番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "1番",
           "options": [
             "1",
             "2",
@@ -1866,7 +1866,7 @@
           "position": 12,
           "mondai": 3,
           "audioUrl": "https://trynihongo.com/upload/mooddata/47/00/4700a7f28d7f16b0374a5d525686c713aa43a3cb",
-          "stem": "2番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "2番",
           "options": [
             "1",
             "2",
@@ -1888,7 +1888,7 @@
           "position": 13,
           "mondai": 3,
           "audioUrl": "https://trynihongo.com/upload/mooddata/b2/27/b2278ed0f8bc5b78bffbfbdecd098d0b230fe274",
-          "stem": "3番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "3番",
           "options": [
             "1",
             "2",
@@ -1910,7 +1910,7 @@
           "position": 14,
           "mondai": 3,
           "audioUrl": "https://trynihongo.com/upload/mooddata/24/f5/24f5fe3f8653e35db36a04c922b70a2db9911f71",
-          "stem": "4番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "4番",
           "options": [
             "1",
             "2",
@@ -1932,7 +1932,7 @@
           "position": 15,
           "mondai": 3,
           "audioUrl": "https://trynihongo.com/upload/mooddata/63/f2/63f2485051384c7d510afb71af83dfd7fc795302",
-          "stem": "5番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "5番",
           "options": [
             "1",
             "2",
@@ -1954,7 +1954,7 @@
           "position": 16,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/e2/97/e297ce73c11cf52f48dc9fad1f7dfbe90d4d5e1a",
-          "stem": "1番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "1番",
           "options": [
             "1",
             "2",
@@ -1974,7 +1974,7 @@
           "position": 17,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/30/f1/30f1ebc10765b464fb6059ba05fbca6df509b37b",
-          "stem": "2番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "2番",
           "options": [
             "1",
             "2",
@@ -1994,7 +1994,7 @@
           "position": 18,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/83/15/8315445443e68de4392bd8162249b1d3dce56974",
-          "stem": "3番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "3番",
           "options": [
             "1",
             "2",
@@ -2014,7 +2014,7 @@
           "position": 19,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/36/11/3611a7b23dd30a4c2fb8dfe8446d1e4ad4fa4ab4",
-          "stem": "4番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "4番",
           "options": [
             "1",
             "2",
@@ -2034,7 +2034,7 @@
           "position": 20,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/6f/72/6f72a85a435a8877949df011bf76415df70810a2",
-          "stem": "5番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "5番",
           "options": [
             "1",
             "2",
@@ -2054,7 +2054,7 @@
           "position": 21,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/70/e4/70e4a7820240a559d31d23f9c1057139d07a8710",
-          "stem": "6番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "6番",
           "options": [
             "1",
             "2",
@@ -2074,7 +2074,7 @@
           "position": 22,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/29/24/2924c1a717efcf13bf303455a73aa8144c7ac787",
-          "stem": "7番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "7番",
           "options": [
             "1",
             "2",
@@ -2094,7 +2094,7 @@
           "position": 23,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/6a/b8/6ab80dff27c018fb592b3f31a686387fcfdbee1a",
-          "stem": "8番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "8番",
           "options": [
             "1",
             "2",
@@ -2114,7 +2114,7 @@
           "position": 24,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/71/b1/71b10c4aab803d102f6a7105c868b27a510808cb",
-          "stem": "9番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "9番",
           "options": [
             "1",
             "2",
@@ -2134,7 +2134,7 @@
           "position": 25,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/3e/5e/3e5edd9d5d7ceb2fe49a7426377afac802a8b31f",
-          "stem": "10番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "10番",
           "options": [
             "1",
             "2",
@@ -2154,7 +2154,7 @@
           "position": 26,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/02/46/02462c763bd6b78c52fb44e15a07181e0bd776d1",
-          "stem": "11番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "11番",
           "options": [
             "1",
             "2",
@@ -2174,7 +2174,7 @@
           "position": 27,
           "mondai": 5,
           "audioUrl": "https://trynihongo.com/upload/mooddata/4d/d7/4dd7c601eb44043175d45e74ca36fd7aa13cf291",
-          "stem": "1番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "1番",
           "options": [
             "1",
             "2",

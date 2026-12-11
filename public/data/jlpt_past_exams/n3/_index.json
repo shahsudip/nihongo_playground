@@ -1,6 +1,6 @@
 {
   "level": "N3",
-  "totalExams": 19,
+  "totalExams": 30,
   "exams": [
     {
       "id": "n3_past_2025_12",
@@ -9,10 +9,12 @@
       "year": 2025,
       "month": 12,
       "sessionName": "2025年12月",
+      "shortName": "2025/12",
       "title": "JLPT N3 Past Exam (2025年12月)",
       "japaneseTitle": "日本語能力試験 N3 2025年12月 過去問",
-      "totalQuestions": 101,
-      "totalMinutes": 140,
+      "totalQuestions": 73,
+      "totalMinutes": 100,
+      "hasListening": false,
       "sections": [
         {
           "id": "vocab",
@@ -25,12 +27,6 @@
           "title": "言語知識（文法）・読解",
           "questionCount": 38,
           "durationMinutes": 70
-        },
-        {
-          "id": "listening",
-          "title": "聴解",
-          "questionCount": 28,
-          "durationMinutes": 40
         }
       ]
     },
@@ -41,10 +37,12 @@
       "year": 2025,
       "month": 7,
       "sessionName": "2025年7月",
+      "shortName": "2025/07",
       "title": "JLPT N3 Past Exam (2025年7月)",
       "japaneseTitle": "日本語能力試験 N3 2025年7月 過去問",
       "totalQuestions": 101,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -68,14 +66,17 @@
     },
     {
       "id": "n3_past_2024_12",
+      "testId": "n3_past_2024_12",
       "level": "N3",
       "year": 2024,
       "month": 12,
       "sessionName": "2024年12月",
+      "shortName": "2024/12",
       "title": "JLPT N3 Past Exam (2024年12月)",
       "japaneseTitle": "日本語能力試験 N3 2024年12月 過去問",
-      "totalQuestions": 73,
-      "totalMinutes": 100,
+      "totalQuestions": 101,
+      "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -88,20 +89,28 @@
           "title": "言語知識（文法）・読解",
           "questionCount": 38,
           "durationMinutes": 70
+        },
+        {
+          "id": "listening",
+          "title": "聴解",
+          "questionCount": 28,
+          "durationMinutes": 40
         }
-      ],
-      "testId": "n3_past_2024_12"
+      ]
     },
     {
       "id": "n3_past_2024_07",
+      "testId": "n3_past_2024_07",
       "level": "N3",
       "year": 2024,
       "month": 7,
       "sessionName": "2024年7月",
+      "shortName": "2024/07",
       "title": "JLPT N3 Past Exam (2024年7月)",
       "japaneseTitle": "日本語能力試験 N3 2024年7月 過去問",
       "totalQuestions": 101,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -121,19 +130,21 @@
           "questionCount": 28,
           "durationMinutes": 40
         }
-      ],
-      "testId": "n3_past_2024_07"
+      ]
     },
     {
       "id": "n3_past_2023_12",
+      "testId": "n3_past_2023_12",
       "level": "N3",
       "year": 2023,
       "month": 12,
       "sessionName": "2023年12月",
+      "shortName": "2023/12",
       "title": "JLPT N3 Past Exam (2023年12月)",
       "japaneseTitle": "日本語能力試験 N3 2023年12月 過去問",
       "totalQuestions": 101,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -153,19 +164,21 @@
           "questionCount": 28,
           "durationMinutes": 40
         }
-      ],
-      "testId": "n3_past_2023_12"
+      ]
     },
     {
       "id": "n3_past_2023_07",
+      "testId": "n3_past_2023_07",
       "level": "N3",
       "year": 2023,
       "month": 7,
       "sessionName": "2023年7月",
+      "shortName": "2023/07",
       "title": "JLPT N3 Past Exam (2023年7月)",
       "japaneseTitle": "日本語能力試験 N3 2023年7月 過去問",
       "totalQuestions": 101,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -185,19 +198,21 @@
           "questionCount": 28,
           "durationMinutes": 40
         }
-      ],
-      "testId": "n3_past_2023_07"
+      ]
     },
     {
       "id": "n3_past_2022_12",
+      "testId": "n3_past_2022_12",
       "level": "N3",
       "year": 2022,
       "month": 12,
       "sessionName": "2022年12月",
+      "shortName": "2022/12",
       "title": "JLPT N3 Past Exam (2022年12月)",
       "japaneseTitle": "日本語能力試験 N3 2022年12月 過去問",
       "totalQuestions": 101,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -217,19 +232,21 @@
           "questionCount": 28,
           "durationMinutes": 40
         }
-      ],
-      "testId": "n3_past_2022_12"
+      ]
     },
     {
       "id": "n3_past_2022_07",
+      "testId": "n3_past_2022_07",
       "level": "N3",
       "year": 2022,
       "month": 7,
       "sessionName": "2022年7月",
+      "shortName": "2022/07",
       "title": "JLPT N3 Past Exam (2022年7月)",
       "japaneseTitle": "日本語能力試験 N3 2022年7月 過去問",
       "totalQuestions": 100,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -249,19 +266,21 @@
           "questionCount": 28,
           "durationMinutes": 40
         }
-      ],
-      "testId": "n3_past_2022_07"
+      ]
     },
     {
       "id": "n3_past_2021_12",
+      "testId": "n3_past_2021_12",
       "level": "N3",
       "year": 2021,
       "month": 12,
       "sessionName": "2021年12月",
+      "shortName": "2021/12",
       "title": "JLPT N3 Past Exam (2021年12月)",
       "japaneseTitle": "日本語能力試験 N3 2021年12月 過去問",
       "totalQuestions": 101,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -281,19 +300,21 @@
           "questionCount": 28,
           "durationMinutes": 40
         }
-      ],
-      "testId": "n3_past_2021_12"
+      ]
     },
     {
       "id": "n3_past_2021_07",
+      "testId": "n3_past_2021_07",
       "level": "N3",
       "year": 2021,
       "month": 7,
       "sessionName": "2021年7月",
+      "shortName": "2021/07",
       "title": "JLPT N3 Past Exam (2021年7月)",
       "japaneseTitle": "日本語能力試験 N3 2021年7月 過去問",
       "totalQuestions": 101,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -313,19 +334,21 @@
           "questionCount": 28,
           "durationMinutes": 40
         }
-      ],
-      "testId": "n3_past_2021_07"
+      ]
     },
     {
       "id": "n3_past_2020_12",
+      "testId": "n3_past_2020_12",
       "level": "N3",
       "year": 2020,
       "month": 12,
       "sessionName": "2020年12月",
+      "shortName": "2020/12",
       "title": "JLPT N3 Past Exam (2020年12月)",
       "japaneseTitle": "日本語能力試験 N3 2020年12月 過去問",
       "totalQuestions": 101,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -345,19 +368,21 @@
           "questionCount": 28,
           "durationMinutes": 40
         }
-      ],
-      "testId": "n3_past_2020_12"
+      ]
     },
     {
       "id": "n3_past_2019_12",
+      "testId": "n3_past_2019_12",
       "level": "N3",
       "year": 2019,
       "month": 12,
       "sessionName": "2019年12月",
+      "shortName": "2019/12",
       "title": "JLPT N3 Past Exam (2019年12月)",
       "japaneseTitle": "日本語能力試験 N3 2019年12月 過去問",
-      "totalQuestions": 97,
+      "totalQuestions": 102,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -368,7 +393,7 @@
         {
           "id": "grammar_reading",
           "title": "言語知識（文法）・読解",
-          "questionCount": 34,
+          "questionCount": 39,
           "durationMinutes": 70
         },
         {
@@ -377,19 +402,21 @@
           "questionCount": 28,
           "durationMinutes": 40
         }
-      ],
-      "testId": "n3_past_2019_12"
+      ]
     },
     {
       "id": "n3_past_2019_07",
+      "testId": "n3_past_2019_07",
       "level": "N3",
       "year": 2019,
       "month": 7,
       "sessionName": "2019年7月",
+      "shortName": "2019/07",
       "title": "JLPT N3 Past Exam (2019年7月)",
       "japaneseTitle": "日本語能力試験 N3 2019年7月 過去問",
       "totalQuestions": 102,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -409,19 +436,21 @@
           "questionCount": 28,
           "durationMinutes": 40
         }
-      ],
-      "testId": "n3_past_2019_07"
+      ]
     },
     {
       "id": "n3_past_2018_12",
+      "testId": "n3_past_2018_12",
       "level": "N3",
       "year": 2018,
       "month": 12,
       "sessionName": "2018年12月",
+      "shortName": "2018/12",
       "title": "JLPT N3 Past Exam (2018年12月)",
       "japaneseTitle": "日本語能力試験 N3 2018年12月 過去問",
       "totalQuestions": 102,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -441,19 +470,21 @@
           "questionCount": 28,
           "durationMinutes": 40
         }
-      ],
-      "testId": "n3_past_2018_12"
+      ]
     },
     {
       "id": "n3_past_2018_07",
+      "testId": "n3_past_2018_07",
       "level": "N3",
       "year": 2018,
       "month": 7,
       "sessionName": "2018年7月",
+      "shortName": "2018/07",
       "title": "JLPT N3 Past Exam (2018年7月)",
       "japaneseTitle": "日本語能力試験 N3 2018年7月 過去問",
       "totalQuestions": 102,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -473,8 +504,7 @@
           "questionCount": 28,
           "durationMinutes": 40
         }
-      ],
-      "testId": "n3_past_2018_07"
+      ]
     },
     {
       "id": "n3_past_2017_12",
@@ -483,10 +513,12 @@
       "year": 2017,
       "month": 12,
       "sessionName": "2017年12月",
+      "shortName": "2017/12",
       "title": "JLPT N3 Past Exam (2017年12月)",
       "japaneseTitle": "日本語能力試験 N3 2017年12月 過去問",
       "totalQuestions": 94,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -515,10 +547,12 @@
       "year": 2017,
       "month": 7,
       "sessionName": "2017年7月",
+      "shortName": "2017/07",
       "title": "JLPT N3 Past Exam (2017年7月)",
       "japaneseTitle": "日本語能力試験 N3 2017年7月 過去問",
       "totalQuestions": 92,
       "totalMinutes": 140,
+      "hasListening": true,
       "sections": [
         {
           "id": "vocab",
@@ -536,6 +570,442 @@
           "id": "listening",
           "title": "聴解",
           "questionCount": 18,
+          "durationMinutes": 40
+        }
+      ]
+    },
+    {
+      "id": "n3_past_2016_12",
+      "testId": "n3_past_2016_12",
+      "level": "N3",
+      "year": 2016,
+      "month": 12,
+      "sessionName": "2016年12月",
+      "shortName": "2016/12",
+      "title": "JLPT N3 Past Exam (2016年12月)",
+      "japaneseTitle": "日本語能力試験 N3 2016年12月 過去問",
+      "totalQuestions": 92,
+      "totalMinutes": 140,
+      "hasListening": true,
+      "sections": [
+        {
+          "id": "vocab",
+          "title": "言語知識（文字・語彙）",
+          "questionCount": 35,
+          "durationMinutes": 30
+        },
+        {
+          "id": "grammar_reading",
+          "title": "言語知識（文法）・読解",
+          "questionCount": 39,
+          "durationMinutes": 70
+        },
+        {
+          "id": "listening",
+          "title": "聴解",
+          "questionCount": 18,
+          "durationMinutes": 40
+        }
+      ]
+    },
+    {
+      "id": "n3_past_2016_07",
+      "testId": "n3_past_2016_07",
+      "level": "N3",
+      "year": 2016,
+      "month": 7,
+      "sessionName": "2016年7月",
+      "shortName": "2016/07",
+      "title": "JLPT N3 Past Exam (2016年7月)",
+      "japaneseTitle": "日本語能力試験 N3 2016年7月 過去問",
+      "totalQuestions": 95,
+      "totalMinutes": 140,
+      "hasListening": true,
+      "sections": [
+        {
+          "id": "vocab",
+          "title": "言語知識（文字・語彙）",
+          "questionCount": 35,
+          "durationMinutes": 30
+        },
+        {
+          "id": "grammar_reading",
+          "title": "言語知識（文法）・読解",
+          "questionCount": 39,
+          "durationMinutes": 70
+        },
+        {
+          "id": "listening",
+          "title": "聴解",
+          "questionCount": 21,
+          "durationMinutes": 40
+        }
+      ]
+    },
+    {
+      "id": "n3_past_2015_12",
+      "testId": "n3_past_2015_12",
+      "level": "N3",
+      "year": 2015,
+      "month": 12,
+      "sessionName": "2015年12月",
+      "shortName": "2015/12",
+      "title": "JLPT N3 Past Exam (2015年12月)",
+      "japaneseTitle": "日本語能力試験 N3 2015年12月 過去問",
+      "totalQuestions": 94,
+      "totalMinutes": 140,
+      "hasListening": true,
+      "sections": [
+        {
+          "id": "vocab",
+          "title": "言語知識（文字・語彙）",
+          "questionCount": 35,
+          "durationMinutes": 30
+        },
+        {
+          "id": "grammar_reading",
+          "title": "言語知識（文法）・読解",
+          "questionCount": 39,
+          "durationMinutes": 70
+        },
+        {
+          "id": "listening",
+          "title": "聴解",
+          "questionCount": 20,
+          "durationMinutes": 40
+        }
+      ]
+    },
+    {
+      "id": "n3_past_2015_07",
+      "testId": "n3_past_2015_07",
+      "level": "N3",
+      "year": 2015,
+      "month": 7,
+      "sessionName": "2015年7月",
+      "shortName": "2015/07",
+      "title": "JLPT N3 Past Exam (2015年7月)",
+      "japaneseTitle": "日本語能力試験 N3 2015年7月 過去問",
+      "totalQuestions": 74,
+      "totalMinutes": 100,
+      "hasListening": false,
+      "sections": [
+        {
+          "id": "vocab",
+          "title": "言語知識（文字・語彙）",
+          "questionCount": 35,
+          "durationMinutes": 30
+        },
+        {
+          "id": "grammar_reading",
+          "title": "言語知識（文法）・読解",
+          "questionCount": 39,
+          "durationMinutes": 70
+        }
+      ]
+    },
+    {
+      "id": "n3_past_2014_12",
+      "testId": "n3_past_2014_12",
+      "level": "N3",
+      "year": 2014,
+      "month": 12,
+      "sessionName": "2014年12月",
+      "shortName": "2014/12",
+      "title": "JLPT N3 Past Exam (2014年12月)",
+      "japaneseTitle": "日本語能力試験 N3 2014年12月 過去問",
+      "totalQuestions": 93,
+      "totalMinutes": 140,
+      "hasListening": true,
+      "sections": [
+        {
+          "id": "vocab",
+          "title": "言語知識（文字・語彙）",
+          "questionCount": 35,
+          "durationMinutes": 30
+        },
+        {
+          "id": "grammar_reading",
+          "title": "言語知識（文法）・読解",
+          "questionCount": 39,
+          "durationMinutes": 70
+        },
+        {
+          "id": "listening",
+          "title": "聴解",
+          "questionCount": 19,
+          "durationMinutes": 40
+        }
+      ]
+    },
+    {
+      "id": "n3_past_2014_07",
+      "testId": "n3_past_2014_07",
+      "level": "N3",
+      "year": 2014,
+      "month": 7,
+      "sessionName": "2014年7月",
+      "shortName": "2014/07",
+      "title": "JLPT N3 Past Exam (2014年7月)",
+      "japaneseTitle": "日本語能力試験 N3 2014年7月 過去問",
+      "totalQuestions": 93,
+      "totalMinutes": 140,
+      "hasListening": true,
+      "sections": [
+        {
+          "id": "vocab",
+          "title": "言語知識（文字・語彙）",
+          "questionCount": 35,
+          "durationMinutes": 30
+        },
+        {
+          "id": "grammar_reading",
+          "title": "言語知識（文法）・読解",
+          "questionCount": 39,
+          "durationMinutes": 70
+        },
+        {
+          "id": "listening",
+          "title": "聴解",
+          "questionCount": 19,
+          "durationMinutes": 40
+        }
+      ]
+    },
+    {
+      "id": "n3_past_2013_12",
+      "testId": "n3_past_2013_12",
+      "level": "N3",
+      "year": 2013,
+      "month": 12,
+      "sessionName": "2013年12月",
+      "shortName": "2013/12",
+      "title": "JLPT N3 Past Exam (2013年12月)",
+      "japaneseTitle": "日本語能力試験 N3 2013年12月 過去問",
+      "totalQuestions": 102,
+      "totalMinutes": 140,
+      "hasListening": true,
+      "sections": [
+        {
+          "id": "vocab",
+          "title": "言語知識（文字・語彙）",
+          "questionCount": 35,
+          "durationMinutes": 30
+        },
+        {
+          "id": "grammar_reading",
+          "title": "言語知識（文法）・読解",
+          "questionCount": 39,
+          "durationMinutes": 70
+        },
+        {
+          "id": "listening",
+          "title": "聴解",
+          "questionCount": 28,
+          "durationMinutes": 40
+        }
+      ]
+    },
+    {
+      "id": "n3_past_2013_07",
+      "testId": "n3_past_2013_07",
+      "level": "N3",
+      "year": 2013,
+      "month": 7,
+      "sessionName": "2013年7月",
+      "shortName": "2013/07",
+      "title": "JLPT N3 Past Exam (2013年7月)",
+      "japaneseTitle": "日本語能力試験 N3 2013年7月 過去問",
+      "totalQuestions": 102,
+      "totalMinutes": 140,
+      "hasListening": true,
+      "sections": [
+        {
+          "id": "vocab",
+          "title": "言語知識（文字・語彙）",
+          "questionCount": 35,
+          "durationMinutes": 30
+        },
+        {
+          "id": "grammar_reading",
+          "title": "言語知識（文法）・読解",
+          "questionCount": 39,
+          "durationMinutes": 70
+        },
+        {
+          "id": "listening",
+          "title": "聴解",
+          "questionCount": 28,
+          "durationMinutes": 40
+        }
+      ]
+    },
+    {
+      "id": "n3_past_2012_12",
+      "testId": "n3_past_2012_12",
+      "level": "N3",
+      "year": 2012,
+      "month": 12,
+      "sessionName": "2012年12月",
+      "shortName": "2012/12",
+      "title": "JLPT N3 Past Exam (2012年12月)",
+      "japaneseTitle": "日本語能力試験 N3 2012年12月 過去問",
+      "totalQuestions": 102,
+      "totalMinutes": 140,
+      "hasListening": true,
+      "sections": [
+        {
+          "id": "vocab",
+          "title": "言語知識（文字・語彙）",
+          "questionCount": 35,
+          "durationMinutes": 30
+        },
+        {
+          "id": "grammar_reading",
+          "title": "言語知識（文法）・読解",
+          "questionCount": 39,
+          "durationMinutes": 70
+        },
+        {
+          "id": "listening",
+          "title": "聴解",
+          "questionCount": 28,
+          "durationMinutes": 40
+        }
+      ]
+    },
+    {
+      "id": "n3_past_2012_07",
+      "testId": "n3_past_2012_07",
+      "level": "N3",
+      "year": 2012,
+      "month": 7,
+      "sessionName": "2012年7月",
+      "shortName": "2012/07",
+      "title": "JLPT N3 Past Exam (2012年7月)",
+      "japaneseTitle": "日本語能力試験 N3 2012年7月 過去問",
+      "totalQuestions": 102,
+      "totalMinutes": 140,
+      "hasListening": true,
+      "sections": [
+        {
+          "id": "vocab",
+          "title": "言語知識（文字・語彙）",
+          "questionCount": 35,
+          "durationMinutes": 30
+        },
+        {
+          "id": "grammar_reading",
+          "title": "言語知識（文法）・読解",
+          "questionCount": 39,
+          "durationMinutes": 70
+        },
+        {
+          "id": "listening",
+          "title": "聴解",
+          "questionCount": 28,
+          "durationMinutes": 40
+        }
+      ]
+    },
+    {
+      "id": "n3_past_2011_12",
+      "testId": "n3_past_2011_12",
+      "level": "N3",
+      "year": 2011,
+      "month": 12,
+      "sessionName": "2011年12月",
+      "shortName": "2011/12",
+      "title": "JLPT N3 Past Exam (2011年12月)",
+      "japaneseTitle": "日本語能力試験 N3 2011年12月 過去問",
+      "totalQuestions": 101,
+      "totalMinutes": 140,
+      "hasListening": true,
+      "sections": [
+        {
+          "id": "vocab",
+          "title": "言語知識（文字・語彙）",
+          "questionCount": 35,
+          "durationMinutes": 30
+        },
+        {
+          "id": "grammar_reading",
+          "title": "言語知識（文法）・読解",
+          "questionCount": 39,
+          "durationMinutes": 70
+        },
+        {
+          "id": "listening",
+          "title": "聴解",
+          "questionCount": 27,
+          "durationMinutes": 40
+        }
+      ]
+    },
+    {
+      "id": "n3_past_2011_07",
+      "testId": "n3_past_2011_07",
+      "level": "N3",
+      "year": 2011,
+      "month": 7,
+      "sessionName": "2011年7月",
+      "shortName": "2011/07",
+      "title": "JLPT N3 Past Exam (2011年7月)",
+      "japaneseTitle": "日本語能力試験 N3 2011年7月 過去問",
+      "totalQuestions": 101,
+      "totalMinutes": 140,
+      "hasListening": true,
+      "sections": [
+        {
+          "id": "vocab",
+          "title": "言語知識（文字・語彙）",
+          "questionCount": 35,
+          "durationMinutes": 30
+        },
+        {
+          "id": "grammar_reading",
+          "title": "言語知識（文法）・読解",
+          "questionCount": 39,
+          "durationMinutes": 70
+        },
+        {
+          "id": "listening",
+          "title": "聴解",
+          "questionCount": 27,
+          "durationMinutes": 40
+        }
+      ]
+    },
+    {
+      "id": "n3_past_2010_07",
+      "testId": "n3_past_2010_07",
+      "level": "N3",
+      "year": 2010,
+      "month": 7,
+      "sessionName": "2010年7月",
+      "shortName": "2010/07",
+      "title": "JLPT N3 Past Exam (2010年7月)",
+      "japaneseTitle": "日本語能力試験 N3 2010年7月 過去問",
+      "totalQuestions": 102,
+      "totalMinutes": 140,
+      "hasListening": true,
+      "sections": [
+        {
+          "id": "vocab",
+          "title": "言語知識（文字・語彙）",
+          "questionCount": 35,
+          "durationMinutes": 30
+        },
+        {
+          "id": "grammar_reading",
+          "title": "言語知識（文法）・読解",
+          "questionCount": 39,
+          "durationMinutes": 70
+        },
+        {
+          "id": "listening",
+          "title": "聴解",
+          "questionCount": 28,
           "durationMinutes": 40
         }
       ]

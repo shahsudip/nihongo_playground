@@ -51,7 +51,7 @@ function speakJapanese(text) {
   window.speechSynthesis.cancel();
   const cleanText = String(text || '')
     .replace(/<[^>]+>/g, '')
-    .replace(/^\d+[\.\)]\s*/, '')
+    .replace(/^\d+[.)]\s*/, '')
     .trim();
   if (!cleanText) return;
   const utter = new SpeechSynthesisUtterance(cleanText);
@@ -101,14 +101,14 @@ function extractPrecomputedEnglish(block, questionObj) {
 function buildCompleteJapaneseSentence(block) {
   let rawStem = String(block?.questionText || block?.questionHtml || '')
     .replace(/<[^>]+>/g, '')
-    .replace(/^\d+[\.\)]\s*/, '')
+    .replace(/^\d+[.)]\s*/, '')
     .trim();
   const correctOpt = cleanPlainText(
     block?.cleanOptions?.[block?.correctOption?.index ?? 0] ||
     block?.correctOption?.text ||
     ''
   )
-    .replace(/^\d+[\.\)]\s*/, '')
+    .replace(/^\d+[.)]\s*/, '')
     .trim();
 
   // If stem is just a single word (e.g. Usage Mondai 5 where options are full sentences), translate the correct option sentence
@@ -214,6 +214,17 @@ const DethiTiengNhatN3Page = () => {
   const activeTestCode = paramTestNum ? String(paramTestNum) : null;
   const activePartId = paramPartId ? Number(paramPartId) : 1;
 
+  // Redirect legacy 20YYYYMM Dethitiengnhat past exam URLs to unified JLPT N3 Past Exams
+  useEffect(() => {
+    if (activeTestCode && /^20\d{4}$/.test(activeTestCode)) {
+      const y = activeTestCode.slice(0, 4);
+      const m = activeTestCode.slice(4, 6);
+      const partMap = { 1: 'vocab', 3: 'grammar_reading', 4: 'listening' };
+      const secSlug = partMap[activePartId] || 'vocab';
+      navigate(`/levels/n3/past-questions/n3_past_${y}_${m}/${secSlug}`, { replace: true });
+    }
+  }, [activeTestCode, activePartId, navigate]);
+
   // Load index & history
   useEffect(() => {
     let mounted = true;
@@ -239,9 +250,9 @@ const DethiTiengNhatN3Page = () => {
     };
   }, [currentUser]);
 
-  // Load individual test ONLY when activeTestCode changes (never re-fetch on option select)
+  // Load individual test ONLY when activeTestCode is a mock test (never fetch deleted 20YYYYMM past exams during redirect)
   useEffect(() => {
-    if (!activeTestCode) {
+    if (!activeTestCode || /^20\d{4}$/.test(activeTestCode)) {
       setActiveTestData(null);
       return;
     }
@@ -280,14 +291,14 @@ const DethiTiengNhatN3Page = () => {
     }
   }, [activeTestCode, activePartId, loadingIndex]);
 
-  const tests = useMemo(() => indexData?.tests || [], [indexData]);
+  const tests = useMemo(
+    () => (indexData?.tests || []).filter(t => t.categoryType !== 'past_exam' && !/^20\d{4}$/.test(String(t.testNumber || ''))),
+    [indexData]
+  );
 
   const filteredTests = useMemo(() => {
-    if (filterMode === 'MOCK') {
-      return tests.filter(t => t.categoryType !== 'past_exam' && !/^20\d{4}$/.test(String(t.testNumber)));
-    }
     if (filterMode === 'PAST') {
-      return tests.filter(t => t.categoryType === 'past_exam' || /^20\d{4}$/.test(String(t.testNumber)));
+      return tests;
     }
     return tests;
   }, [tests, filterMode]);
@@ -359,14 +370,12 @@ const DethiTiengNhatN3Page = () => {
     if (!currentSection) return { earnedPoints: 0, scaledScore: 0, maxPoints: 60, correctCount: 0, totalCount: 0, answeredCount: 0, isPassed: false };
     const questions = currentSection.questions || [];
     let earnedPoints = 0;
-    let maxPoints = 0;
     let correctCount = 0;
     let answeredCount = 0;
 
     questions.forEach(q => {
       const qKey = `q_${q.number}`;
       const pts = Number(q.points) || 1;
-      maxPoints += pts;
       const chosenIdx = selectedAnswers[qKey];
       if (chosenIdx !== undefined) {
         answeredCount += 1;
@@ -559,14 +568,14 @@ const DethiTiengNhatN3Page = () => {
           </div>
         </header>
 
-        {/* VIEW 1: Directory of all 47 N3 Tests (18 Mock + 29 Official Past) */}
+        {/* VIEW 1: Directory of 18 N3 Mock Tests */}
         {!activeTestCode && (
           <>
             <section className="dttn-hero">
               <div>
-                <h1 className="dttn-hero-title">JLPT N3 Practice & Past Tests</h1>
+                <h1 className="dttn-hero-title">JLPT N3 Mock Tests</h1>
                 <p className="dttn-hero-subtitle">
-                  Forty-seven complete N3 exam sets (18 mock tests and 29 official 2010–2025 sessions) with audio and reading passages.
+                  {tests.length} complete N3 mock test sets (#1–#11 &amp; #26–#32) with audio, reading passages, and instant scoring. Official 2010–2025 past exams are now unified in Official N3 Past Exams.
                 </p>
                 <div className="dttn-hero-actions">
                   <button
@@ -578,10 +587,10 @@ const DethiTiengNhatN3Page = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigate('/dethitiengnhat/n3/202507/1')}
+                    onClick={() => navigate('/levels/n3/past-questions')}
                     className="dttn-secondary-btn"
                   >
-                    Open 2025/07 Past Exam
+                    Official N3 Past Exams (30)
                   </button>
                 </div>
               </div>
@@ -589,13 +598,13 @@ const DethiTiengNhatN3Page = () => {
               {/* Signature Card */}
               <div className="dttn-signature-card">
                 <div className="dttn-signature-header">
-                  <span>dethitiengnhat.com Complete N3 Archive</span>
-                  <span>Synced to DB & JSON</span>
+                  <span>dethitiengnhat.com N3 Mock Archive</span>
+                  <span>18 Full Mock Sets</span>
                 </div>
                 <div className="dttn-signature-stats">
                   <div className="dttn-stat-box">
                     <div className="dttn-stat-value">{tests.length}</div>
-                    <div className="dttn-stat-label">N3 test sets</div>
+                    <div className="dttn-stat-label">Mock test sets</div>
                   </div>
                   <div className="dttn-stat-box">
                     <div className="dttn-stat-value">{totalSectionPapers}</div>
@@ -609,29 +618,22 @@ const DethiTiengNhatN3Page = () => {
               </div>
             </section>
 
-            {/* Filter Bar: All 47 Sets vs 18 Mock Sets vs 29 Historical Sessions */}
+            {/* Quick Directory Bar */}
             <div style={{ marginTop: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={() => setFilterMode('ALL')}
-                className={`dttn-part-tab ${filterMode === 'ALL' ? 'is-active' : ''}`}
+                className="dttn-part-tab is-active"
               >
-                All N3 Tests ({tests.length})
+                All Mock Tests ({tests.length})
               </button>
-              <button
-                type="button"
-                onClick={() => setFilterMode('MOCK')}
-                className={`dttn-part-tab ${filterMode === 'MOCK' ? 'is-active' : ''}`}
+              <Link
+                to="/levels/n3/past-questions"
+                className="dttn-part-tab"
+                style={{ textDecoration: 'none' }}
               >
-                Mock Tests #1–#32 (18)
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterMode('PAST')}
-                className={`dttn-part-tab ${filterMode === 'PAST' ? 'is-active' : ''}`}
-              >
-                Official Past Exams 2010–2025 (29)
-              </button>
+                Official Past Exams 2010–2025 (30) &rarr;
+              </Link>
             </div>
 
             {/* 3 Classic Sections matching dethitiengnhat.com/en/jlpt/N3 */}

@@ -13,6 +13,7 @@ import {
 } from '../utils/bookProgress.js';
 import { STATIC_BOOKS } from '../data/static_books_catalog.js';
 import { readAttempts as readN2Attempts, storageKeyFor as n2StorageKeyFor } from '../utils/chokuzenN2Data.js';
+import { ShibaSenseiIllustration } from './ui/AdventureArtwork.jsx';
 
 import coverN1 from '../assets/shin_cover_n1.jpg';
 import coverN2 from '../assets/shin_cover_n2.jpg';
@@ -438,46 +439,69 @@ const BookListPage = () => {
   });
 
   return (
-    <div className="books-list-container max-w-7xl 2xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-6 sm:py-8 md:py-12">
-      <div className="books-header text-center mb-8 sm:mb-10">
-        <div className="inline-block px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-semibold mb-3">
-          Authentic Book Collections & Practice Sets
+    <div className="books-list-container max-w-7xl 2xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      {/* Gamified Adventure Library Hero */}
+      <div className="rounded-3xl bg-gradient-to-r from-sky-500 via-indigo-600 to-violet-600 p-6 sm:p-8 text-white shadow-md flex flex-col md:flex-row items-center justify-between gap-5">
+        <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+          <div className="w-16 h-16 rounded-2xl bg-white/20 border-2 border-white/30 flex items-center justify-center text-3xl shrink-0">
+            <span aria-hidden="true">📚</span>
+          </div>
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/20 text-[11px] font-extrabold uppercase tracking-wider mb-1">
+              <span>Digitized JLPT Textbooks &amp; Daily Sprints</span>
+            </div>
+            <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
+              Japanese Book Library
+            </h1>
+            <p className="text-xs sm:text-sm text-white/90 max-w-2xl mt-1 font-medium">
+              Shin Kanzen Master, Speed Master, Sou Matome, Zenkamoku, Shin 500 Mon &amp; Tango — chapter-by-chapter with live progress tracking.
+            </p>
+          </div>
         </div>
-        <h1 className="books-title text-3xl sm:text-4xl md:text-5xl font-bold text-slate-900 dark:text-white tracking-tight mb-3">
-          Japanese Book Collections
-        </h1>
-        <p className="books-subtitle text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto font-normal">
-          Chapter-based reading, listening, and grammar quizzes curated from standard textbooks, official-style mock sets, and drill series.
-        </p>
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="px-3.5 py-2 rounded-2xl bg-black/15 border border-white/20 text-xs font-extrabold font-mono">
+            {filteredBooks.length} Books
+          </div>
+          <ShibaSenseiIllustration className="hidden lg:block w-16 h-16" mood="excited" />
+        </div>
       </div>
 
-      <div className="filter-pills-container flex justify-center items-center gap-2 flex-wrap mb-8 sm:mb-10">
+      {/* Chunky 3D Level Filter Pills */}
+      <div className="flex justify-center sm:justify-start items-center gap-2 flex-wrap">
         {['All', 'N1', 'N2', 'N3', 'N4-N5'].map(level => (
           <button
             key={level}
+            type="button"
             onClick={() => setActiveLevel(level)}
-            className={`filter-pill-btn ${activeLevel === level ? 'active' : ''}`}
+            className={`btn-quest px-4 py-2 text-xs ${
+              activeLevel === level ? 'btn-quest-emerald' : 'btn-quest-white'
+            }`}
           >
-            {level === 'N4-N5' ? 'N4/N5' : level}
+            {level === 'N4-N5' ? 'N4 / N5' : level === 'All' ? '🗺️ All Books' : `JLPT ${level}`}
           </button>
         ))}
       </div>
 
-      {error && <div className="error-message">{error}</div>}
+      {error && (
+        <div className="quest-card bg-rose-50 dark:bg-rose-500/10 border-rose-400 text-rose-800 dark:text-rose-200 p-4 text-sm font-bold text-center">
+          {error}
+        </div>
+      )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6 sm:gap-7 2xl:gap-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
         {filteredBooks.map((book, index) => {
           const progress = getBookProgress(book);
           const coverImg = getBookCover(book);
           const gradient = gradients[index % gradients.length];
           const displayName = COVER_BOOK_NAMES[book.id] || book.title;
+          const isMastered = progress.percent >= 100;
 
           return (
             <div
               key={book.id}
-              className="group relative rounded-2xl sm:rounded-3xl overflow-hidden border border-border bg-slate-900 shadow-md hover:shadow-xl hover:border-emerald-500/50 transition-all duration-300 flex flex-col justify-between min-h-[420px] sm:min-h-[460px] aspect-[3/4.2]"
+              className="group relative quest-card quest-card-interactive overflow-hidden border-slate-200 dark:border-slate-700 hover:border-emerald-400 bg-slate-900 shadow-md hover:shadow-xl flex flex-col justify-between min-h-[410px] sm:min-h-[440px]"
             >
-              {/* 1. Full Image in Background */}
+              {/* 1. Full Cover Image */}
               <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
                 {coverImg ? (
                   <img
@@ -485,57 +509,58 @@ const BookListPage = () => {
                     alt={displayName}
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full object-cover object-top filter brightness-[0.95] contrast-[1.05] transition-all duration-500 ease-out"
+                    className="w-full h-full object-cover object-top filter brightness-[0.95] contrast-[1.05] group-hover:scale-105 transition-transform duration-500 ease-out"
                   />
                 ) : (
                   <div className="w-full h-full" style={{ background: gradient }} />
                 )}
-
-                {/* Scrim: bottom ~40% dark for readability, top ~60% fully visible */}
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/80 via-40% to-transparent" />
               </div>
 
-              {/* 2. Top Bar: Level Badge at Top Right */}
-              <div className="relative z-10 p-4 sm:p-5 flex items-center justify-end">
-                <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-slate-900/90 text-emerald-400 border border-emerald-500/30 backdrop-blur-md shadow-xs">
+              {/* 2. Top Bar: Mastered Stamp + Level Pill */}
+              <div className="relative z-10 p-4 flex items-center justify-between">
+                {isMastered ? (
+                  <span className="hanko-stamp w-10 h-10 bg-white/95 text-xs shadow-sm">済</span>
+                ) : (
+                  <span />
+                )}
+                <span className="px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-900/90 text-emerald-400 border-2 border-emerald-500/40 backdrop-blur-md">
                   {book.level}
                 </span>
               </div>
 
               {/* 3. Bottom Card Content */}
-              <div className="relative z-10 p-5 sm:p-6 flex flex-col justify-end">
-                <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug mb-3 drop-shadow-md group-hover:text-emerald-400 transition-colors line-clamp-2">
+              <div className="relative z-10 p-5 flex flex-col justify-end">
+                <h2 className="text-lg sm:text-xl font-black text-white leading-snug mb-3 drop-shadow-md group-hover:text-emerald-300 transition-colors line-clamp-2 japanese-text">
                   {displayName}
                 </h2>
 
                 {/* Progress Bar */}
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-sm font-semibold text-slate-200">
+                    <span className="text-xs font-bold text-slate-200">
                       {progress.label || 'Completed'}
                     </span>
-                    <span className="font-mono text-sm font-bold text-emerald-400">
+                    <span className="font-mono text-xs font-black text-emerald-400">
                       {progress.percent}%
                     </span>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-slate-950/80 overflow-hidden border border-white/10">
+                  <div className="w-full h-2.5 rounded-full bg-slate-950/80 overflow-hidden border border-white/15">
                     <div
-                      className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                      className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all duration-300"
                       style={{ width: `${progress.percent}%` }}
                     />
                   </div>
                 </div>
 
-                {/* Action Button */}
+                {/* Chunky 3D Action Button */}
                 <Link
                   to={book.customRoute || `/books/${book.id}`}
                   state={{ from: 'books' }}
-                  className="w-full py-3 px-5 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-950/40 transition-colors cursor-pointer group/btn"
+                  className="w-full btn-quest btn-quest-emerald py-2.5 px-4 text-xs sm:text-sm"
                 >
-                  <span>{progress.percent > 0 ? 'Continue' : 'Start Reading'}</span>
-                  <svg className="w-4 h-4 shrink-0 transform group-hover/btn:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                  </svg>
+                  <span>{progress.percent > 0 ? 'Continue Quest' : 'Start Reading'}</span>
+                  <span>→</span>
                 </Link>
               </div>
             </div>

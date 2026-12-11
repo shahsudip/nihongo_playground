@@ -12,6 +12,7 @@ import { quizData } from '../data/quiz_data.jsx';
 import { practiceSetsBook } from '../data/practice_sets_data.js';
 import pastExamsMeta from '../data/jlpt_past_exams_meta.json';
 import mockTestsMeta from '../data/jlpt_mock_tests_meta.json';
+import natJftBank from '../data/nat_jft_vocab_kanji_bank.json';
 
 // Eagerly glob local book chapters
 const zenkamokuN1Modules = import.meta.glob('../data/zenkamoku_n1/*.json', { eager: true });
@@ -1200,112 +1201,521 @@ export async function gatherMultiSourcePoolForLevel(level = 'N3') {
 }
 
 /**
- * Generates a fresh 20-Question Assessment:
- * - Q1..Q4:   4 Kanji questions
- * - Q5..Q8:   4 Vocabulary questions
- * - Q9..Q14:  6 Grammar questions
- * - Q15..Q18: 4 Reading Comprehension questions
- * - Q19..Q20: 2 Listening Comprehension questions with audio
+ * Classifies any real Kanji/Vocab exam item into one of the 4 official JLPT/NAT/JFT Moji-Goi sections:
+ *  - 'kanji_reading' (問題1 漢字読み)
+ *  - 'kanji_writing' (問題2 表記)
+ *  - 'vocab_context' (問題3 文脈規定)
+ *  - 'vocab_usage'   (問題4 言い換え・用法)
+ */
+const KANJI_REGEX = /[\u4E00-\u9FAF]/;
+const KANA_ONLY_REGEX = /^[\u3040-\u309F\u30A0-\u30FFー・\s]+$/;
+
+function classifyVocabKanjiExamSection(item) {
+  if (item.examSection) return item.examSection;
+  const instr = `${item.instructions || ''} ${item.typeLabel || ''}`;
+  const stem = String(item.stem || '');
+  const opts = Array.isArray(item.options) ? item.options : [];
+
+  if (instr.includes('言い換え') || instr.includes('類義') || instr.includes('意味が最も近い') || instr.includes('おなじ いみ')) {
+    return 'vocab_usage';
+  }
+  if (instr.includes('用法') || instr.includes('使い方') || instr.includes('つかいかた')) {
+    return 'vocab_usage';
+  }
+  if (instr.includes('漢字で書') || instr.includes('表記') || instr.includes('かんじで かく')) {
+    return 'kanji_writing';
+  }
+  if (instr.includes('読み方') || instr.includes('漢字読み') || instr.includes('よみかた')) {
+    return 'kanji_reading';
+  }
+  if (
+    instr.includes('文脈') ||
+    stem.includes('（　') ||
+    stem.includes('(　') ||
+    stem.includes('（ ') ||
+    stem.includes('＿＿＿') ||
+    stem.includes('____')
+  ) {
+    return 'vocab_context';
+  }
+
+  // Fallback heuristics based on option scripts
+  const allKanaOpts = opts.length === 4 && opts.every((o) => KANA_ONLY_REGEX.test(String(o).trim()));
+  const hasKanjiOpts = opts.length === 4 && opts.some((o) => KANJI_REGEX.test(String(o)));
+  if (item.category === 'kanji') {
+    if (allKanaOpts) return 'kanji_reading';
+    if (hasKanjiOpts) return 'kanji_writing';
+    return 'kanji_reading';
+  }
+  if (allKanaOpts && KANJI_REGEX.test(stem)) return 'kanji_reading';
+  return 'vocab_usage';
+}
+
+const EXAM_SECTION_META = {
+  kanji_reading: {
+    typeLabel: '問題1 漢字読み',
+    defaultInstruction: '＿＿＿の言葉の読み方として最もよいものを、１・２・３・４から一つ選びなさい。',
+  },
+  kanji_writing: {
+    typeLabel: '問題2 表記',
+    defaultInstruction: '＿＿＿の言葉を漢字で書くとき、最もよいものを、１・２・３・４から一つ選びなさい。',
+  },
+  vocab_context: {
+    typeLabel: '問題3 文脈規定',
+    defaultInstruction: '（　）に入れるのに最もよいものを、１・２・３・４から一つ選びなさい。',
+  },
+  vocab_usage: {
+    typeLabel: '問題4 言い換え・用法',
+    defaultInstruction: '＿＿＿の言葉に意味が最も近いもの、または使い方として最もよいものを、１・２・３・４から一つ選びなさい。',
+  },
+};
+
+function isAuthenticExamVocabKanjiItem(item) {
+  if (!item || !item.stem || !Array.isArray(item.options) || item.options.length !== 4) return false;
+  // Strictly exclude grammar, reading passages, listening audio, and star-sorting questions
+  if (item.category === 'grammar' || item.category === 'reading' || item.category === 'listening') return false;
+  if (item.audioUrl) return false;
+  if (item.context && String(item.context).trim().length > 60) return false;
+  if (String(item.stem).includes('★')) return false;
+  return true;
+}
+
+/**
+ * Harvests authentic JLPT/NAT/JFT-style Kanji & Vocabulary exam questions
+ * directly from the level's Firestore Kanji List (JLPT-matome/{level}/kanjilist)
+ * and Vocabulary List (JLPT-matome/{level}/vocablist).
+ */
+async function harvestFromKanjiAndVocabLists(level = 'N3') {
+  const normLevel = (level || 'N3').toUpperCase();
+  const lowerLevel = normLevel.toLowerCase();
+  const buckets = {
+    kanji_reading: [],
+    kanji_writing: [],
+    vocab_context: [],
+    vocab_usage: [],
+  };
+
+  try {
+    const [kanjiSnap, vocabSnap] = await Promise.all([
+      getDocs(query(collection(db, 'JLPT-matome', normLevel, 'kanjilist'), limit(120))),
+      getDocs(query(collection(db, 'JLPT-matome', normLevel, 'vocablist'), limit(180))),
+    ]);
+
+    const kanjiDocs = [];
+    kanjiSnap.forEach((d) => {
+      const data = d.data();
+      if (data?.kanji && (data.onyomi || data.kunyomi)) {
+        kanjiDocs.push({ id: d.id, ...data });
+      }
+    });
+
+    const vocabDocs = [];
+    vocabSnap.forEach((d) => {
+      const data = d.data();
+      if (data?.japanese && (data.english || data.hiragana)) {
+        vocabDocs.push({ id: d.id, ...data });
+      }
+    });
+
+    const parseKanjiExample = (ex) => {
+      if (typeof ex === 'string') {
+        const m = ex.match(/\[JPN\](.*)\[JPN_KANA\](.*)\[ROMAJI\](.*)\[ENG\](.*)/);
+        if (m) return { jp: m[1].trim(), kana: m[2].trim(), eng: m[4].trim() };
+        return null;
+      }
+      if (ex && typeof ex === 'object' && ex.japanese) {
+        return { jp: ex.japanese.trim(), kana: (ex.hiragana || '').trim(), eng: (ex.english || '').trim() };
+      }
+      return null;
+    };
+
+    // 1. Build 問題1 (Kanji Reading) & 問題2 (Kanji Orthography) from kanjilist
+    const cleanReading = (str) => String(str || '').split(/[,、・/\s]+/)[0].trim();
+    const allReadings = Array.from(
+      new Set(kanjiDocs.map((k) => cleanReading(k.onyomi || k.kunyomi)).filter((r) => r && r.length <= 10))
+    );
+    const allKanjiChars = Array.from(new Set(kanjiDocs.map((k) => k.kanji).filter(Boolean)));
+
+    shuffleArray(kanjiDocs).forEach((k) => {
+      const reading = cleanReading(k.onyomi || k.kunyomi);
+      if (!reading) return;
+
+      // Try using a real example sentence or compound word from the kanji entry
+      const firstSentence = parseKanjiExample((k.exampleSentences || k.sentenceExamples || [])[0]);
+      const firstCompound = parseKanjiExample((k.wordExamples || [])[0]);
+
+      if (firstCompound && firstCompound.jp && firstCompound.kana && firstCompound.jp !== firstCompound.kana) {
+        // Compound word reading exam question
+        const distractorKanas = shuffleArray(
+          vocabDocs
+            .map((v) => v.hiragana)
+            .filter((h) => h && h !== firstCompound.kana && Math.abs(h.length - firstCompound.kana.length) <= 2)
+        ).slice(0, 3);
+
+        if (distractorKanas.length === 3) {
+          const opts = shuffleArray([firstCompound.kana, ...distractorKanas]);
+          const stem = firstSentence?.jp && firstSentence.jp.includes(firstCompound.jp)
+            ? firstSentence.jp.replace(firstCompound.jp, `<u>${firstCompound.jp}</u>`)
+            : `「<u>${firstCompound.jp}</u>」（${firstCompound.eng || k.meaning || ''}）の読み方はどれですか。`;
+          buckets.kanji_reading.push({
+            id: `list-kr-${normLevel}-${k.id}`,
+            level: normLevel,
+            category: 'kanji_reading',
+            examSection: 'kanji_reading',
+            typeLabel: '問題1 漢字読み',
+            instructions: '＿＿＿の言葉の読み方として最もよいものを、１・２・３・４から一つ選びなさい。',
+            stem,
+            options: opts,
+            correct: opts.indexOf(firstCompound.kana) + 1,
+            explanation: `<b>【正解】${firstCompound.kana}</b><br/>${firstCompound.jp}（${firstCompound.kana}）＝ ${firstCompound.eng || k.meaning || ''}`,
+            sourceType: 'kanji_list',
+            sourceLabel: `漢 ${normLevel} Kanji List`,
+            sourceRoute: `/levels/${lowerLevel}/kanji-list`,
+          });
+        }
+      } else {
+        const distReadings = shuffleArray(allReadings.filter((r) => r !== reading)).slice(0, 3);
+        if (distReadings.length === 3) {
+          const opts = shuffleArray([reading, ...distReadings]);
+          buckets.kanji_reading.push({
+            id: `list-kr-char-${normLevel}-${k.id}`,
+            level: normLevel,
+            category: 'kanji_reading',
+            examSection: 'kanji_reading',
+            typeLabel: '問題1 漢字読み',
+            instructions: '＿＿＿の漢字の読み方として最もよいものを、１・２・３・４から一つ選びなさい。',
+            stem: `<u>${k.kanji}</u>（意味：${k.meaning || '—'}）の読み方を選びなさい。`,
+            options: opts,
+            correct: opts.indexOf(reading) + 1,
+            explanation: `<b>【正解】${reading}</b><br/>${k.kanji}：音読み ${k.onyomi || '—'} ／ 訓読み ${k.kunyomi || '—'}（${k.meaning || ''}）`,
+            sourceType: 'kanji_list',
+            sourceLabel: `漢 ${normLevel} Kanji List`,
+            sourceRoute: `/levels/${lowerLevel}/kanji-list`,
+          });
+        }
+      }
+
+      // 問題2 (Kanji Orthography / Writing)
+      const distKanji = shuffleArray(allKanjiChars.filter((c) => c !== k.kanji)).slice(0, 3);
+      if (distKanji.length === 3 && k.meaning) {
+        const opts = shuffleArray([k.kanji, ...distKanji]);
+        buckets.kanji_writing.push({
+          id: `list-kw-${normLevel}-${k.id}`,
+          level: normLevel,
+          category: 'kanji_writing',
+          examSection: 'kanji_writing',
+          typeLabel: '問題2 表記',
+          instructions: '＿＿＿の読み方・意味に合う漢字として最もよいものを、１・２・３・４から一つ選びなさい。',
+          stem: `<u>${reading}</u>（${k.meaning}）を漢字で書くとき、正しいものはどれですか。`,
+          options: opts,
+          correct: opts.indexOf(k.kanji) + 1,
+          explanation: `<b>【正解】${k.kanji}</b><br/>${k.kanji}（${reading}）＝ ${k.meaning}`,
+          sourceType: 'kanji_list',
+          sourceLabel: `漢 ${normLevel} Kanji List`,
+          sourceRoute: `/levels/${lowerLevel}/kanji-list`,
+        });
+      }
+    });
+
+    // 2. Build 問題3 (Vocab Context Fill-in) & 問題4 (Vocab Reading / Meaning) from vocablist
+    const allWordJp = Array.from(new Set(vocabDocs.map((v) => v.japanese).filter(Boolean)));
+    const allWordEn = Array.from(new Set(vocabDocs.map((v) => v.english).filter(Boolean)));
+    const allWordKana = Array.from(new Set(vocabDocs.map((v) => v.hiragana).filter(Boolean)));
+
+    shuffleArray(vocabDocs).forEach((v) => {
+      const firstEx = Array.isArray(v.examples) ? v.examples.find((e) => e?.japanese && e.japanese.includes(v.japanese)) : null;
+
+      // 問題3: Context Fill-in using real example sentence from vocablist
+      if (firstEx) {
+        const distWords = shuffleArray(allWordJp.filter((w) => w !== v.japanese)).slice(0, 3);
+        if (distWords.length === 3) {
+          const opts = shuffleArray([v.japanese, ...distWords]);
+          const blankSentence = firstEx.japanese.replace(v.japanese, '（　　　）');
+          buckets.vocab_context.push({
+            id: `list-vc-${normLevel}-${v.id}`,
+            level: normLevel,
+            category: 'vocab_context',
+            examSection: 'vocab_context',
+            typeLabel: '問題3 文脈規定',
+            instructions: '（　）に入れるのに最もよいものを、１・２・３・４から一つ選びなさい。',
+            stem: blankSentence,
+            options: opts,
+            correct: opts.indexOf(v.japanese) + 1,
+            explanation: `<b>【正解】${v.japanese}（${v.hiragana || ''}）</b><br/>意味：${v.english || ''}<br/>例文：${firstEx.japanese}${firstEx.english ? ` (${firstEx.english})` : ''}`,
+            sourceType: 'vocab_list',
+            sourceLabel: `語 ${normLevel} Vocabulary List`,
+            sourceRoute: `/levels/${lowerLevel}/vocabulary-list`,
+          });
+        }
+      }
+
+      // Vocab Kanji Reading -> 問題1 when word has kanji + hiragana
+      if (v.hiragana && v.hiragana !== v.japanese && KANJI_REGEX.test(v.japanese)) {
+        const distKana = shuffleArray(
+          allWordKana.filter((h) => h !== v.hiragana && Math.abs(h.length - v.hiragana.length) <= 2)
+        ).slice(0, 3);
+        if (distKana.length === 3) {
+          const opts = shuffleArray([v.hiragana, ...distKana]);
+          const stem = firstEx
+            ? firstEx.japanese.replace(v.japanese, `<u>${v.japanese}</u>`)
+            : `<u>${v.japanese}</u> の読み方として最もよいものはどれですか。`;
+          buckets.kanji_reading.push({
+            id: `list-vkr-${normLevel}-${v.id}`,
+            level: normLevel,
+            category: 'kanji_reading',
+            examSection: 'kanji_reading',
+            typeLabel: '問題1 漢字読み',
+            instructions: '＿＿＿の言葉の読み方として最もよいものを、１・２・３・４から一つ選びなさい。',
+            stem,
+            options: opts,
+            correct: opts.indexOf(v.hiragana) + 1,
+            explanation: `<b>【正解】${v.hiragana}</b><br/>${v.japanese}（${v.hiragana}）＝ ${v.english || ''}`,
+            sourceType: 'vocab_list',
+            sourceLabel: `語 ${normLevel} Vocabulary List`,
+            sourceRoute: `/levels/${lowerLevel}/vocabulary-list`,
+          });
+        }
+      }
+
+      // 問題4: Meaning / Paraphrase check from vocablist
+      if (v.english) {
+        const distEn = shuffleArray(allWordEn.filter((e) => e !== v.english)).slice(0, 3);
+        if (distEn.length === 3) {
+          const opts = shuffleArray([v.english, ...distEn]);
+          const stem = firstEx
+            ? firstEx.japanese.replace(v.japanese, `<u>${v.japanese}</u>`)
+            : `<u>${v.japanese}</u>${v.hiragana && v.hiragana !== v.japanese ? `（${v.hiragana}）` : ''} の意味として最もよいものはどれですか。`;
+          buckets.vocab_usage.push({
+            id: `list-vu-${normLevel}-${v.id}`,
+            level: normLevel,
+            category: 'vocab_usage',
+            examSection: 'vocab_usage',
+            typeLabel: '問題4 意味・用法',
+            instructions: '＿＿＿の言葉の意味として最もよいものを、１・２・３・４から一つ選びなさい。',
+            stem,
+            options: opts,
+            correct: opts.indexOf(v.english) + 1,
+            explanation: `<b>【正解】${v.english}</b><br/>${v.japanese}（${v.hiragana || v.romaji || ''}）＝ ${v.english}`,
+            sourceType: 'vocab_list',
+            sourceLabel: `語 ${normLevel} Vocabulary List`,
+            sourceRoute: `/levels/${lowerLevel}/vocabulary-list`,
+          });
+        }
+      }
+    });
+  } catch (err) {
+    console.warn('Kanji/Vocab list harvest fallback:', err?.message);
+  }
+
+  return buckets;
+}
+
+/**
+ * Gathers level-based Kanji & Vocabulary exam questions primarily from the level's
+ * Kanji List + Vocabulary List, supplemented by official JLPT/NAT/JFT Moji-Goi exam items.
+ * Zero Grammar, Zero Passages, Zero Listening.
+ */
+export async function gatherExamVocabKanjiPoolForLevel(level = 'N3') {
+  const normLevel = (level || 'N3').toUpperCase();
+
+  const [listBuckets, examPools] = await Promise.all([
+    harvestFromKanjiAndVocabLists(normLevel),
+    harvestExamsForLevel(normLevel),
+  ]);
+
+  const natBankForLevel = (natJftBank || [])
+    .filter((q) => (q.level || '').toUpperCase() === normLevel)
+    .map((q) => ({
+      ...q,
+      category: q.examSection,
+      sourceType: 'nat_jft_bank',
+      sourceRoute: `/levels/${normLevel.toLowerCase()}/vocabulary-list`,
+    }));
+
+  const rawExamSupplements = [
+    ...examPools.kanji,
+    ...examPools.vocab,
+    ...natBankForLevel,
+  ].filter(isAuthenticExamVocabKanjiItem);
+
+  const buckets = {
+    kanji_reading: [...listBuckets.kanji_reading],
+    kanji_writing: [...listBuckets.kanji_writing],
+    vocab_context: [...listBuckets.vocab_context],
+    vocab_usage: [...listBuckets.vocab_usage],
+  };
+
+  const seenStem = new Set(
+    [
+      ...buckets.kanji_reading,
+      ...buckets.kanji_writing,
+      ...buckets.vocab_context,
+      ...buckets.vocab_usage,
+    ].map((q) => String(q.stem).replace(/\s+/g, ''))
+  );
+
+  rawExamSupplements.forEach((raw) => {
+    const stemKey = String(raw.stem).replace(/\s+/g, '');
+    if (seenStem.has(stemKey)) return;
+    seenStem.add(stemKey);
+
+    const secKey = classifyVocabKanjiExamSection(raw);
+    const meta = EXAM_SECTION_META[secKey] || EXAM_SECTION_META.vocab_context;
+    buckets[secKey].push({
+      ...raw,
+      category: secKey,
+      examSection: secKey,
+      typeLabel: meta.typeLabel,
+      instructions: raw.instructions && raw.instructions.trim() ? raw.instructions : meta.defaultInstruction,
+    });
+  });
+
+  return buckets;
+}
+
+function pickFromSectionBucket(primaryPool = [], fallbackPools = [], count = 5, seenIds = new Set(), usedIds = new Set()) {
+  const picked = [];
+  const tryPick = (pool) => {
+    const available = pool.filter((q) => !usedIds.has(q.id));
+    const unseen = available.filter((q) => !seenIds.has(q.id));
+    const source = unseen.length >= count - picked.length ? unseen : available;
+    const chosen = pickBalancedRandom(source, count - picked.length, seenIds);
+    chosen.forEach((item) => {
+      if (picked.length < count && !usedIds.has(item.id)) {
+        picked.push(item);
+        usedIds.add(item.id);
+      }
+    });
+  };
+
+  tryPick(primaryPool);
+  for (const fb of fallbackPools) {
+    if (picked.length >= count) break;
+    tryPick(fb);
+  }
+  return picked;
+}
+
+/**
+ * Fetches shuffled Kanji & Vocabulary list samples from Firestore for Gemini AI Hard Mode.
+ */
+export async function fetchShuffledKanjiVocabSamples(level = 'N3') {
+  const normLevel = (level || 'N3').toUpperCase();
+  try {
+    const [kanjiSnap, vocabSnap] = await Promise.all([
+      getDocs(query(collection(db, 'JLPT-matome', normLevel, 'kanjilist'), limit(120))),
+      getDocs(query(collection(db, 'JLPT-matome', normLevel, 'vocablist'), limit(180))),
+    ]);
+    const kanji = [];
+    kanjiSnap.forEach((d) => {
+      const data = d.data();
+      if (data?.kanji) kanji.push({ id: d.id, ...data });
+    });
+    const vocab = [];
+    vocabSnap.forEach((d) => {
+      const data = d.data();
+      if (data?.japanese) vocab.push({ id: d.id, ...data });
+    });
+    return {
+      kanjiSamples: shuffleArray(kanji).slice(0, 20),
+      vocabSamples: shuffleArray(vocab).slice(0, 25),
+    };
+  } catch {
+    return { kanjiSamples: [], vocabSamples: [] };
+  }
+}
+
+/**
+ * Generates a structured 20-Question JLPT / NAT / JFT Kanji & Vocabulary Exam Check:
+ * - Q1..Q5:   問題1 漢字読み (Kanji Reading)
+ * - Q6..Q10:  問題2 表記 (Kanji Orthography)
+ * - Q11..Q15: 問題3 文脈規定 (Context Vocabulary)
+ * - Q16..Q20: 問題4 言い換え・用法 (Paraphrase & Word Usage)
  *
- * @param {string} mode - 'ALL' (All-Levels Placement N5->N1) or 'N5' | 'N4' | 'N3' | 'N2' | 'N1'
+ * No Grammar, no Reading Passages, no Listening Audio, no random dictionary shuffling.
  */
 export async function generateRandom20QuestionTest(mode = 'ALL') {
   const seenIds = getSeenQuestionIds();
+  const usedIds = new Set();
   const normMode = (mode || 'ALL').toUpperCase();
+  const sectionOrder = ['kanji_reading', 'kanji_writing', 'vocab_context', 'vocab_usage'];
 
   if (normMode !== 'ALL') {
-    const pool = await gatherMultiSourcePoolForLevel(normMode);
+    const buckets = await gatherExamVocabKanjiPoolForLevel(normMode);
+    const allForLevel = [
+      ...buckets.kanji_reading,
+      ...buckets.kanji_writing,
+      ...buckets.vocab_context,
+      ...buckets.vocab_usage,
+    ];
 
-    const qKanji = pickBalancedRandom(pool.kanji, 4, seenIds);
-    const qVocab = pickBalancedRandom(pool.vocab, 4, seenIds);
-    const qGrammar = pickBalancedRandom(pool.grammar, 6, seenIds);
-    const qReading = pickBalancedRandom(pool.reading, 4, seenIds);
-    const qListening = pickBalancedRandom(pool.listening, 2, seenIds);
+    const structured = [];
+    sectionOrder.forEach((secKey) => {
+      const picked = pickFromSectionBucket(buckets[secKey], [allForLevel], 5, seenIds, usedIds);
+      picked.forEach((q) => {
+        const meta = EXAM_SECTION_META[secKey];
+        structured.push({
+          ...q,
+          category: secKey,
+          examSection: secKey,
+          typeLabel: meta.typeLabel,
+        });
+      });
+    });
 
-    const combined = [
-      ...qKanji,
-      ...qVocab,
-      ...qGrammar,
-      ...qReading,
-      ...qListening,
-    ].map((q, idx) => ({
+    return structured.map((q, idx) => ({
       ...q,
       questionNumber: idx + 1,
     }));
-
-    return combined;
   }
 
-  // ALL-LEVELS PLACEMENT MODE (N5 -> N1)
-  // Gathers random questions across all 5 levels so we can diagnose the user's true JLPT level
+  // ALL-LEVELS PLACEMENT MODE (N5 -> N4 -> N3 -> N2 -> N1 structured progression per Mondai)
   const levels = ['N5', 'N4', 'N3', 'N2', 'N1'];
-  const poolsByLevel = {};
+  const bucketsByLevel = {};
   await Promise.all(
-    levels.map(async lvl => {
-      poolsByLevel[lvl] = await gatherMultiSourcePoolForLevel(lvl);
+    levels.map(async (lvl) => {
+      bucketsByLevel[lvl] = await gatherExamVocabKanjiPoolForLevel(lvl);
     })
   );
 
-  // Pick 4 Kanji (spanning N5, N4, N3, N2/N1)
-  const qKanji = [
-    ...pickBalancedRandom(poolsByLevel.N5.kanji, 1, seenIds),
-    ...pickBalancedRandom(poolsByLevel.N4.kanji, 1, seenIds),
-    ...pickBalancedRandom(poolsByLevel.N3.kanji, 1, seenIds),
-    ...pickBalancedRandom([...poolsByLevel.N2.kanji, ...poolsByLevel.N1.kanji], 1, seenIds),
-  ];
+  const structured = [];
+  sectionOrder.forEach((secKey) => {
+    levels.forEach((lvl) => {
+      const lvlBuckets = bucketsByLevel[lvl];
+      const lvlFallback = [
+        ...lvlBuckets.kanji_reading,
+        ...lvlBuckets.kanji_writing,
+        ...lvlBuckets.vocab_context,
+        ...lvlBuckets.vocab_usage,
+      ];
+      const picked = pickFromSectionBucket(lvlBuckets[secKey], [lvlFallback], 1, seenIds, usedIds);
+      picked.forEach((q) => {
+        const meta = EXAM_SECTION_META[secKey];
+        structured.push({
+          ...q,
+          category: secKey,
+          examSection: secKey,
+          typeLabel: meta.typeLabel,
+        });
+      });
+    });
+  });
 
-  // Pick 4 Vocab (spanning N5, N4, N3, N2/N1)
-  const qVocab = [
-    ...pickBalancedRandom(poolsByLevel.N5.vocab, 1, seenIds),
-    ...pickBalancedRandom(poolsByLevel.N4.vocab, 1, seenIds),
-    ...pickBalancedRandom(poolsByLevel.N3.vocab, 1, seenIds),
-    ...pickBalancedRandom([...poolsByLevel.N2.vocab, ...poolsByLevel.N1.vocab], 1, seenIds),
-  ];
-
-  // Pick 6 Grammar (1 N5, 1 N4, 2 N3, 1 N2, 1 N1)
-  const qGrammar = [
-    ...pickBalancedRandom(poolsByLevel.N5.grammar, 1, seenIds),
-    ...pickBalancedRandom(poolsByLevel.N4.grammar, 1, seenIds),
-    ...pickBalancedRandom(poolsByLevel.N3.grammar, 2, seenIds),
-    ...pickBalancedRandom(poolsByLevel.N2.grammar, 1, seenIds),
-    ...pickBalancedRandom(poolsByLevel.N1.grammar, 1, seenIds),
-  ];
-
-  // Pick 4 Reading (1 N5/N4, 2 N3, 1 N2/N1)
-  const qReading = [
-    ...pickBalancedRandom([...poolsByLevel.N5.reading, ...poolsByLevel.N4.reading], 1, seenIds),
-    ...pickBalancedRandom(poolsByLevel.N3.reading, 2, seenIds),
-    ...pickBalancedRandom([...poolsByLevel.N2.reading, ...poolsByLevel.N1.reading], 1, seenIds),
-  ];
-
-  // Pick 2 Listening with audio at the end (1 N4/N3, 1 N3/N2)
-  const qListening = [
-    ...pickBalancedRandom([...poolsByLevel.N4.listening, ...poolsByLevel.N3.listening], 1, seenIds),
-    ...pickBalancedRandom([...poolsByLevel.N3.listening, ...poolsByLevel.N2.listening], 1, seenIds),
-  ];
-
-  return [
-    ...qKanji,
-    ...qVocab,
-    ...qGrammar,
-    ...qReading,
-    ...qListening,
-  ].map((q, idx) => ({
+  return structured.map((q, idx) => ({
     ...q,
     questionNumber: idx + 1,
   }));
 }
 
 /**
- * Evaluates the 20-question assessment and produces a full diagnostic report
+ * Evaluates the 20-question Kanji & Vocabulary Exam Check and produces a full diagnostic report
  */
 export function evaluateLevelCheckResult(questions = [], answers = {}, mode = 'ALL', elapsedSeconds = 0) {
   const categoryMeta = {
-    kanji:     { id: 'kanji',     label: '漢字・表記 (Kanji)',       icon: '🈁', correct: 0, total: 0 },
-    vocab:     { id: 'vocab',     label: '語彙 (Vocabulary)',        icon: '📖', correct: 0, total: 0 },
-    grammar:   { id: 'grammar',   label: '文法 (Grammar)',           icon: '⛩️', correct: 0, total: 0 },
-    reading:   { id: 'reading',   label: '読解 (Reading)',           icon: '📜', correct: 0, total: 0 },
-    listening: { id: 'listening', label: '聴解 (Listening Audio)',   icon: '🎧', correct: 0, total: 0 },
+    kanji_reading: { id: 'kanji_reading', label: '問題1 漢字読み (Kanji Reading)',       icon: '漢', correct: 0, total: 0 },
+    kanji_writing: { id: 'kanji_writing', label: '問題2 表記 (Kanji Orthography)',        icon: '書', correct: 0, total: 0 },
+    vocab_context: { id: 'vocab_context', label: '問題3 文脈規定 (Context Vocab)',        icon: '語', correct: 0, total: 0 },
+    vocab_usage:   { id: 'vocab_usage',   label: '問題4 言い換え・用法 (Paraphrase/Usage)', icon: '用', correct: 0, total: 0 },
   };
 
   const levelWeights = { N5: 1, N4: 1.4, N3: 1.9, N2: 2.5, N1: 3.2 };
@@ -1314,9 +1724,9 @@ export function evaluateLevelCheckResult(questions = [], answers = {}, mode = 'A
   let totalCorrect = 0;
   const sourceStats = {};
 
-  questions.forEach(q => {
-    const cat = categoryMeta[q.category] ? q.category : 'vocab';
-    categoryMeta[cat].total += 1;
+  questions.forEach((q) => {
+    const secKey = categoryMeta[q.examSection || q.category] ? (q.examSection || q.category) : 'vocab_context';
+    categoryMeta[secKey].total += 1;
 
     const w = levelWeights[q.level] || 1.5;
     weightedMax += w;
@@ -1325,11 +1735,11 @@ export function evaluateLevelCheckResult(questions = [], answers = {}, mode = 'A
     const isCorrect = userAns !== undefined && userAns !== 'skip' && userAns === q.correct;
     if (isCorrect) {
       totalCorrect += 1;
-      categoryMeta[cat].correct += 1;
+      categoryMeta[secKey].correct += 1;
       weightedEarned += w;
     }
 
-    const srcKey = q.sourceLabel || 'General';
+    const srcKey = q.sourceLabel || 'JLPT / NAT / JFT Exam Bank';
     if (!sourceStats[srcKey]) {
       sourceStats[srcKey] = { label: srcKey, route: q.sourceRoute, total: 0, correct: 0, level: q.level };
     }
@@ -1350,40 +1760,40 @@ export function evaluateLevelCheckResult(questions = [], answers = {}, mode = 'A
   if (normMode === 'ALL') {
     if (weightedRatio >= 0.80 && accuracyPercent >= 80) {
       diagnosedLevel = 'N1';
-      readinessTitle = 'JLPT N1 (Advanced Mastery Track)';
-      readinessDesc = 'Outstanding! You handled upper-intermediate and advanced kanji, grammar, reading, and listening with high accuracy.';
+      readinessTitle = 'JLPT N1 / NAT 1Q (Advanced Kanji & Vocab)';
+      readinessDesc = 'Outstanding! You aced advanced Kanji readings, orthography, context vocabulary, and nuanced usage across N5–N1.';
     } else if (weightedRatio >= 0.63) {
       diagnosedLevel = 'N2';
-      readinessTitle = 'JLPT N2 (Upper-Intermediate Track)';
-      readinessDesc = 'Strong performance across N3 and N2 items. You are ready to focus on N2 textbooks and past exams.';
+      readinessTitle = 'JLPT N2 / NAT 2Q (Upper-Intermediate)';
+      readinessDesc = 'Strong performance across N3 and N2 Kanji & Vocabulary. You are ready for N2 Moji-Goi past exams and workbooks.';
     } else if (weightedRatio >= 0.45) {
       diagnosedLevel = 'N3';
-      readinessTitle = 'JLPT N3 (Intermediate Bridge Track)';
-      readinessDesc = 'You have a solid foundation in basic Japanese and are right in the N3 zone. Focus on N3 grammar, reading sprints, and vocabulary.';
+      readinessTitle = 'JLPT N3 / NAT 3Q (Intermediate Bridge)';
+      readinessDesc = 'Solid foundation in N5–N4 Kanji & Vocab and ready for the N3 bridge. Drill N3 context vocabulary and paraphrase questions next.';
     } else if (weightedRatio >= 0.26) {
       diagnosedLevel = 'N4';
-      readinessTitle = 'JLPT N4 (Elementary Track)';
-      readinessDesc = 'You know foundational expressions and basic kanji. Strengthening N4 grammar and Chokuzen Taisaku sets will prepare you for N3.';
+      readinessTitle = 'JLPT N4 / NAT 4Q / JFT-Basic';
+      readinessDesc = 'Great grasp of everyday Kanji and workplace/daily vocabulary. Strengthening N4 kanji writing and synonyms will unlock N3.';
     } else {
       diagnosedLevel = 'N5';
-      readinessTitle = 'JLPT N5 (Beginner Foundation Track)';
-      readinessDesc = 'Start with N5 Kanji, Vocabulary lists, and Shin Nihongo 500 Mon N4-N5 to build a rock-solid foundation.';
+      readinessTitle = 'JLPT N5 / NAT 5Q (Foundation)';
+      readinessDesc = 'Start with N5 Kanji Village, Vocab Market, and FSRS Flashcards to build fast recognition of core readings and meanings.';
     }
   } else {
     diagnosedLevel = normMode;
     if (accuracyPercent >= 80) {
-      readinessTitle = `${normMode} Mastery — Exam Ready! (合格圏内)`;
-      readinessDesc = `You scored ${accuracyPercent}% (${scaledScore180}/180 scaled) across randomized ${normMode} books, past papers, and static lists. You are ready to challenge the next level!`;
+      readinessTitle = `${normMode} 文字・語彙 Exam Ready! (合格圏内)`;
+      readinessDesc = `You scored ${accuracyPercent}% (${totalCorrect}/${totalQuestions}) on authentic ${normMode} JLPT / NAT / JFT Kanji & Vocabulary questions. Ready to level up!`;
     } else if (accuracyPercent >= 55) {
-      readinessTitle = `${normMode} Borderline / Passing Range (あと一歩で安定合格)`;
-      readinessDesc = `You scored ${accuracyPercent}% (${scaledScore180}/180 scaled). You are in the passing zone for ${normMode}, but reviewing your weakest section below will lock in your pass.`;
+      readinessTitle = `${normMode} Passing Range (あと一歩で安定合格)`;
+      readinessDesc = `You scored ${accuracyPercent}% (${totalCorrect}/${totalQuestions}). Check your weakest Mondai section below to lock in a high pass.`;
     } else {
-      readinessTitle = `${normMode} In Progress — Needs Reinforcement (基礎固めが必要)`;
-      readinessDesc = `You scored ${accuracyPercent}% (${scaledScore180}/180 scaled). Focus on the recommended ${normMode} textbooks and vocabulary lists below before taking the full exam.`;
+      readinessTitle = `${normMode} Needs Reinforcement (基礎固めが必要)`;
+      readinessDesc = `You scored ${accuracyPercent}% (${totalCorrect}/${totalQuestions}). Review ${normMode} Kanji Village and Vocab Market before retaking the exam check.`;
     }
   }
 
-  const categoryBreakdown = Object.values(categoryMeta).map(c => ({
+  const categoryBreakdown = Object.values(categoryMeta).map((c) => ({
     ...c,
     percent: c.total > 0 ? Math.round((c.correct / c.total) * 100) : 0,
   }));

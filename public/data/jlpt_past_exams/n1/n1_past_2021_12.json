@@ -156,7 +156,7 @@
           "position": 6,
           "mondai": 2,
           "audioUrl": "",
-          "stem": "会社を(&nbsp; &nbsp; &nbsp;)させるためには、経営の改善が不可欠である。",
+          "stem": "会社を( )させるためには、経営の改善が不可欠である。",
           "options": [
             "存続",
             "存亡",
@@ -178,7 +178,7 @@
           "position": 7,
           "mondai": 2,
           "audioUrl": "",
-          "stem": "空港建設に関する調査では、賛成(&nbsp; &nbsp; &nbsp;)が多数を占めた。",
+          "stem": "空港建設に関する調査では、賛成( )が多数を占めた。",
           "options": [
             "系",
             "帯",
@@ -200,7 +200,7 @@
           "position": 8,
           "mondai": 2,
           "audioUrl": "",
-          "stem": "この地方には、昔からお祝いのとき餅を食べる(&nbsp; &nbsp; &nbsp;)がある。",
+          "stem": "この地方には、昔からお祝いのとき餅を食べる( )がある。",
           "options": [
             "風土",
             "風習",
@@ -222,7 +222,7 @@
           "position": 9,
           "mondai": 2,
           "audioUrl": "",
-          "stem": "友人が困っているのに何もできず、とても(&nbsp; &nbsp; &nbsp;)。",
+          "stem": "友人が困っているのに何もできず、とても( )。",
           "options": [
             "堅苦しかった",
             "あじけなかった",
@@ -244,7 +244,7 @@
           "position": 10,
           "mondai": 2,
           "audioUrl": "",
-          "stem": "彼はこの機械の開発者なので、仕組みを(&nbsp; &nbsp; &nbsp;)しているはずだ。",
+          "stem": "彼はこの機械の開発者なので、仕組みを( )しているはずだ。",
           "options": [
             "熟成",
             "熟知",
@@ -266,7 +266,7 @@
           "position": 11,
           "mondai": 2,
           "audioUrl": "",
-          "stem": "妹はピアノを習い始めると(&nbsp; &nbsp; &nbsp;)上達して、コンクールで優勝できるまでになった。",
+          "stem": "妹はピアノを習い始めると( )上達して、コンクールで優勝できるまでになった。",
           "options": [
             "ぐずぐず",
             "だらだら",
@@ -288,7 +288,7 @@
           "position": 12,
           "mondai": 2,
           "audioUrl": "",
-          "stem": "交渉がまとまりそうだったのに、余計なことを言ったせいで話が(&nbsp; &nbsp; &nbsp;)しまった。",
+          "stem": "交渉がまとまりそうだったのに、余計なことを言ったせいで話が( )しまった。",
           "options": [
             "もたれて",
             "おぼれて",
@@ -466,13 +466,13 @@
           "audioUrl": "",
           "stem": "リタイア",
           "options": [
-            "マラソン大会では、途中で、けがしてしまったのでリタイア&nbsp;した。",
-            "健康への影響を考えて、たばこはリタイア&nbsp;しようと考えている。",
-            "昼食の時間になってので読書はいったんリタイア&nbsp;することにした。",
-            "症状が悪化した場合、薬の使用はすぐにリタイア&nbsp;してください。"
+            "マラソン大会では、途中で、けがしてしまったのでリタイア した。",
+            "健康への影響を考えて、たばこはリタイア しようと考えている。",
+            "昼食の時間になってので読書はいったんリタイア することにした。",
+            "症状が悪化した場合、薬の使用はすぐにリタイア してください。"
           ],
           "correct": 1,
-          "correctOption": "マラソン大会では、途中で、けがしてしまったのでリタイア&nbsp;した。",
+          "correctOption": "マラソン大会では、途中で、けがしてしまったのでリタイア した。",
           "explanations": [
             "",
             "",
@@ -554,13 +554,13 @@
           "audioUrl": "",
           "stem": "秘める",
           "options": [
-            "あの人はクールに見えるが、実は情熱を内に&nbsp;必めて&nbsp;いる。",
+            "あの人はクールに見えるが、実は情熱を内に 必めて いる。",
             "来月転職することは会社のみんなにはまだ必めている。",
-            "チームで仕事をする上では、多少の不満は秘める&nbsp;必要もある。",
-            "彼が授業中に変な顔をしたので、笑いを秘める&nbsp;のが大変だった。"
+            "チームで仕事をする上では、多少の不満は秘める 必要もある。",
+            "彼が授業中に変な顔をしたので、笑いを秘める のが大変だった。"
           ],
           "correct": 1,
-          "correctOption": "あの人はクールに見えるが、実は情熱を内に&nbsp;必めて&nbsp;いる。",
+          "correctOption": "あの人はクールに見えるが、実は情熱を内に 必めて いる。",
           "explanations": [
             "",
             "",
@@ -574,7 +574,7 @@
           "position": 25,
           "mondai": 5,
           "audioUrl": "",
-          "stem": "政治評論家の山田氏は「方法(&nbsp; &nbsp; &nbsp;)、現状を打開する必要がある」と説く",
+          "stem": "政治評論家の山田氏は「方法( )、現状を打開する必要がある」と説く",
           "options": [
             "としても",
             "だけでなく",
@@ -596,7 +596,7 @@
           "position": 26,
           "mondai": 5,
           "audioUrl": "",
-          "stem": "A 社は、製品の成分表示に誤りがあったことについて謝罪したが、品質には(&nbsp; &nbsp; &nbsp;)問題はないと強調し た。",
+          "stem": "A 社は、製品の成分表示に誤りがあったことについて謝罪したが、品質には( )問題はないと強調し た。",
           "options": [
             "かりに",
             "なんら",
@@ -618,7 +618,7 @@
           "position": 27,
           "mondai": 5,
           "audioUrl": "",
-          "stem": "あの時すぐに治療しておけばよかった(&nbsp; &nbsp; &nbsp;)、ほうっておくからあっかしてしまったんだ。",
+          "stem": "あの時すぐに治療しておけばよかった( )、ほうっておくからあっかしてしまったんだ。",
           "options": [
             "ば かりに",
             "ことを",
@@ -640,7 +640,7 @@
           "position": 28,
           "mondai": 5,
           "audioUrl": "",
-          "stem": "昨日行ったそば屋は、たくさん人が並んでいたので(&nbsp; &nbsp; &nbsp;)、意外にもすぐに席に案内された。",
+          "stem": "昨日行ったそば屋は、たくさん人が並んでいたので( )、意外にもすぐに席に案内された。",
           "options": [
             "待たされたかと思えば",
             "待たされることと思い",
@@ -662,7 +662,7 @@
           "position": 29,
           "mondai": 5,
           "audioUrl": "",
-          "stem": "妹「来月の私の誕生日、財布を買ってくれるんだよね?」兄「え?そんなこと言ったつけ?妹「言ったよ。自分から(&nbsp; &nbsp; &nbsp;)忘れるなんて信じられない。」",
+          "stem": "妹「来月の私の誕生日、財布を買ってくれるんだよね?」兄「え?そんなこと言ったつけ?妹「言ったよ。自分から( )忘れるなんて信じられない。」",
           "options": [
             "言えたけど",
             "言っといて",
@@ -684,7 +684,7 @@
           "position": 30,
           "mondai": 5,
           "audioUrl": "",
-          "stem": "先生 に(&nbsp; &nbsp; &nbsp;)、地元の名物料理をお出ししたいと思います。",
+          "stem": "先生 に( )、地元の名物料理をお出ししたいと思います。",
           "options": [
             "おいでくださるにしては",
             "おいでいただくにしては",
@@ -706,7 +706,7 @@
           "position": 31,
           "mondai": 5,
           "audioUrl": "",
-          "stem": "仕事が忙しくて、今年は旅行(&nbsp; &nbsp; &nbsp;)。",
+          "stem": "仕事が忙しくて、今年は旅行( )。",
           "options": [
             "に過ぎない",
             "にほかならない",
@@ -728,7 +728,7 @@
           "position": 32,
           "mondai": 5,
           "audioUrl": "",
-          "stem": "中村「山田さんは本当に猫が好きなんだね。今日のバッグも猫の絵柄だし」山田「うん。でも、あんまり持ち物が猫柄ばかりなんで、家族から『猫 好き(&nbsp; &nbsp; )だろう』って言われたりする」。",
+          "stem": "中村「山田さんは本当に猫が好きなんだね。今日のバッグも猫の絵柄だし」山田「うん。でも、あんまり持ち物が猫柄ばかりなんで、家族から『猫 好き( )だろう』って言われたりする」。",
           "options": [
             "のかぎりではない",
             "のことにかぎる",
@@ -750,7 +750,7 @@
           "position": 33,
           "mondai": 5,
           "audioUrl": "",
-          "stem": "私の夢を応援してくれた人たちに心から感謝している。特に、いつもそばで支えてくれた両親にはど んなに(&nbsp; &nbsp; )。",
+          "stem": "私の夢を応援してくれた人たちに心から感謝している。特に、いつもそばで支えてくれた両親にはど んなに( )。",
           "options": [
             "感謝してもしきれない",
             "感謝しようにもできない",
@@ -772,7 +772,7 @@
           "position": 34,
           "mondai": 5,
           "audioUrl": "",
-          "stem": "バイオリンは、半年レッスンを受けても、曲が弾けるレベルにまで上達するのは難しく、せいぜい正しい 持ち方ができる(&nbsp; &nbsp; )そうだ。",
+          "stem": "バイオリンは、半年レッスンを受けても、曲が弾けるレベルにまで上達するのは難しく、せいぜい正しい 持ち方ができる( )そうだ。",
           "options": [
             "いようになるぐらいだ",
             "ようになるほどだ",
@@ -1558,7 +1558,7 @@
           "position": 0,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/62/84/62844f7fea75647b047c39bf9c7e10d296da68d7",
-          "stem": "1番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "1番",
           "options": [
             "相手の会社への連絡",
             "課長への連絡",
@@ -1580,7 +1580,7 @@
           "position": 1,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/74/b0/74b06fb17a0329fd20decef43a96bd168a6c3ecf",
-          "stem": "2番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "2番",
           "options": [
             "研究の背景・目 的",
             "先行研究",
@@ -1602,7 +1602,7 @@
           "position": 2,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/58/db/58db29cae073ea2075ac6af618e3d482b8c33c11",
-          "stem": "3番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "3番",
           "options": [
             "香りを弱め る",
             "水に溶けすく",
@@ -1624,7 +1624,7 @@
           "position": 3,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/7b/a1/7ba1c203a0152fce543b3ee7a938da1c7ca03cad",
-          "stem": "4番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "4番",
           "options": [
             "けいやくしょに署名 して送り 返す",
             "新しい銀行口座を開設 する",
@@ -1646,7 +1646,7 @@
           "position": 4,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/ef/6e/ef6ed2fec38153468da5accbb22c2d7e80089aaf",
-          "stem": "5番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "5番",
           "options": [
             "お皿を包む",
             "洋服を箱に入れ る",
@@ -1668,7 +1668,7 @@
           "position": 5,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/7f/d3/7fd3b2b545ee5ce648266796bae585320a46c15c",
-          "stem": "6番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "6番",
           "options": [
             "性能の説明を削る",
             "他社の製品",
@@ -1690,7 +1690,7 @@
           "position": 6,
           "mondai": 2,
           "audioUrl": "https://trynihongo.com/upload/mooddata/a2/d1/a2d1b9bc2cf24a4f612e5280e3d9e860ee0f53ac",
-          "stem": "1番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "1番",
           "options": [
             "商店街の人が夜間に見回をりする",
             "商店街の防犯カメラを増やす",
@@ -1712,7 +1712,7 @@
           "position": 7,
           "mondai": 2,
           "audioUrl": "https://trynihongo.com/upload/mooddata/98/e0/98e0402521e213b910b9291cfa6f053310e45baa",
-          "stem": "2番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "2番",
           "options": [
             "外国へ行って暮らすこと",
             "外国人の友達を作ること",
@@ -1734,7 +1734,7 @@
           "position": 8,
           "mondai": 2,
           "audioUrl": "https://trynihongo.com/upload/mooddata/45/4e/454e7daa90b11b356fba6759770bcb3ae64b1459",
-          "stem": "3番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "3番",
           "options": [
             "出席者の意見 をまんべんなく聞 けかなったこと",
             "一人の発言者の話を途中で止めこと",
@@ -1756,7 +1756,7 @@
           "position": 9,
           "mondai": 2,
           "audioUrl": "https://trynihongo.com/upload/mooddata/45/4e/454e7daa90b11b356fba6759770bcb3ae64b1459",
-          "stem": "4番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "4番",
           "options": [
             "子供ちのた親 から理解が得らなれいこと",
             "運営費用の確保が困難",
@@ -1778,7 +1778,7 @@
           "position": 10,
           "mondai": 2,
           "audioUrl": "https://trynihongo.com/upload/mooddata/0a/7e/0a7eb0039e84b4a6a07f933aed11bbd9e6bedf95",
-          "stem": "5番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "5番",
           "options": [
             "ごみを燃やす施設が良くっなたから",
             "ごどごみをうめる場所がなくっ なてきたから",
@@ -1800,7 +1800,7 @@
           "position": 11,
           "mondai": 2,
           "audioUrl": "https://trynihongo.com/upload/mooddata/97/48/9748fb959b489d22fc392489da13da5194e0a5a8",
-          "stem": "6番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "6番",
           "options": [
             "自分の家族を持つこと",
             "社会的な地位や経済力があること",
@@ -1822,7 +1822,7 @@
           "position": 12,
           "mondai": 2,
           "audioUrl": "https://trynihongo.com/upload/mooddata/5e/b5/5eb54af4a4b755fefcad303c96104832c8a24461",
-          "stem": "7番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "7番",
           "options": [
             "地元の木材を家具に活用しきたてこと",
             "独特なデザインの 家具を生み出したこと",
@@ -1844,7 +1844,7 @@
           "position": 13,
           "mondai": 3,
           "audioUrl": "https://trynihongo.com/upload/mooddata/75/6f/756f232afaab3bb8dbd1ef3613dabd3786417df8",
-          "stem": "1番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "1番",
           "options": [
             "1",
             "2",
@@ -1866,7 +1866,7 @@
           "position": 14,
           "mondai": 3,
           "audioUrl": "https://trynihongo.com/upload/mooddata/de/06/de06f371fbc57909ee4f1f8329a2b6362c04fac9",
-          "stem": "2番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "2番",
           "options": [
             "1",
             "2",
@@ -1888,7 +1888,7 @@
           "position": 15,
           "mondai": 3,
           "audioUrl": "https://trynihongo.com/upload/mooddata/05/78/05780af92ce55357ff7f610a625fd6dd8017b85a",
-          "stem": "3番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "3番",
           "options": [
             "1",
             "2",
@@ -1910,7 +1910,7 @@
           "position": 16,
           "mondai": 3,
           "audioUrl": "https://trynihongo.com/upload/mooddata/95/e0/95e0b68b175527d7510334c2a69f53acbe445d42",
-          "stem": "4番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "4番",
           "options": [
             "1",
             "2",
@@ -1932,7 +1932,7 @@
           "position": 17,
           "mondai": 3,
           "audioUrl": "https://trynihongo.com/upload/mooddata/ae/25/ae252a3eed2c8b5a57baeec906640834802c5547",
-          "stem": "2番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "2番",
           "options": [
             "1",
             "2",
@@ -1954,7 +1954,7 @@
           "position": 18,
           "mondai": 3,
           "audioUrl": "https://trynihongo.com/upload/mooddata/7f/fe/7ffe5a358c0a7c03d28c53dd81f588990b26460f",
-          "stem": "6番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "6番",
           "options": [
             "1",
             "2",
@@ -1976,7 +1976,7 @@
           "position": 19,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/14/b2/14b23f12805fc6ece578b0c36c8783d9645a768c",
-          "stem": "1番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "1番",
           "options": [
             "1",
             "2",
@@ -1996,7 +1996,7 @@
           "position": 20,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/85/33/85334f6d3f0dc6c7eb65039501cff026b6212830",
-          "stem": "2番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "2番",
           "options": [
             "1",
             "2",
@@ -2016,7 +2016,7 @@
           "position": 21,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/6a/fa/6afa301cbdc442fa3edf141cf34f75a7d4653e2c",
-          "stem": "3番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "3番",
           "options": [
             "1",
             "2",
@@ -2036,7 +2036,7 @@
           "position": 22,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/78/5e/785e494ae2d898da48eb2b3e5134ff6031803ac4",
-          "stem": "4番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "4番",
           "options": [
             "1",
             "2",
@@ -2056,7 +2056,7 @@
           "position": 23,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/35/3c/353c7e5278eaa968081462a0e6b959e4b9fc27c9",
-          "stem": "5番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "5番",
           "options": [
             "1",
             "2",
@@ -2076,7 +2076,7 @@
           "position": 24,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/6c/70/6c70ca6389f49a67e0453f0e7b9ef960d9d817c0",
-          "stem": "6番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "6番",
           "options": [
             "1",
             "2",
@@ -2096,7 +2096,7 @@
           "position": 25,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/a6/50/a65038bebe3a7e31e118a7d7e8792f8995119416",
-          "stem": "7番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "7番",
           "options": [
             "1",
             "2",
@@ -2116,7 +2116,7 @@
           "position": 26,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/24/a9/24a9bdd6ba0680be2615f8b53e5b6f895af86feb",
-          "stem": "8番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "8番",
           "options": [
             "1",
             "2",
@@ -2136,7 +2136,7 @@
           "position": 27,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/41/f9/41f9a997501037a495171503f08ef5821e2fa542",
-          "stem": "9番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "9番",
           "options": [
             "1",
             "2",
@@ -2156,7 +2156,7 @@
           "position": 28,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/1b/18/1b180ce07446a8678b3d02447f149b3922693f9e",
-          "stem": "10番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "10番",
           "options": [
             "1",
             "2",
@@ -2176,7 +2176,7 @@
           "position": 29,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/00/1f/001f14992fde2cd1b5664eb3219febc36e5636c6",
-          "stem": "11番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "11番",
           "options": [
             "1",
             "2",
@@ -2196,7 +2196,7 @@
           "position": 30,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/cc/d0/ccd01826e52bbc008dd6bde8cb88d0c16e6cfbe0",
-          "stem": "12番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "12番",
           "options": [
             "1",
             "2",
@@ -2216,7 +2216,7 @@
           "position": 31,
           "mondai": 4,
           "audioUrl": "https://trynihongo.com/upload/mooddata/b8/d3/b8d30c452e2863a23033ee9b9443e56f67ee3a35",
-          "stem": "13番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "13番",
           "options": [
             "1",
             "2",
@@ -2236,7 +2236,7 @@
           "position": 32,
           "mondai": 5,
           "audioUrl": "https://trynihongo.com/upload/mooddata/6b/3f/6b3ff88b90b8ac7b4d074ab723bb419956a49b8a",
-          "stem": "1番&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "1番",
           "options": [
             "1",
             "2",

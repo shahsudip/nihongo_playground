@@ -13,7 +13,7 @@ const withTimeout = (promise, ms = 1200) =>
 
 /**
  * Fetch past exams index for a specific level (e.g. 'N3', 'N2', etc.)
- * Priority: bundled metadata (instant) -> Firestore update -> local public JSON fallback.
+ * Priority: local public JSON (always up to date) -> Firestore update -> bundled metadata fallback.
  */
 export async function getPastExamsIndex(level = 'N3') {
   const normLevel = (level || 'N3').toLowerCase();
@@ -32,7 +32,17 @@ export async function getPastExamsIndex(level = 'N3') {
     return null;
   };
 
-  // 1. Try Firestore `jlpt_past_exams/{level}_index`
+  // 1. Load local public JSON first (authoritative up-to-date catalog)
+  try {
+    const local = await fetchLocalIndex();
+    if (local && Array.isArray(local.exams) && local.exams.length > 0) {
+      return local;
+    }
+  } catch (err) {
+    // Fall back to Firestore or bundled metadata
+  }
+
+  // 2. Fallback to Firestore `jlpt_past_exams/{level}_index`
   try {
     const indexRef = doc(db, COLLECTION_NAME, `${normLevel}_index`);
     const snap = await withTimeout(getDoc(indexRef), 1200);
@@ -40,17 +50,7 @@ export async function getPastExamsIndex(level = 'N3') {
       return snap.data();
     }
   } catch (err) {
-    // Firestore timed out or network error; fall back to local JSON or bundled
-  }
-
-  // 2. Fall back to local public JSON
-  try {
-    const local = await fetchLocalIndex();
-    if (local && Array.isArray(local.exams) && local.exams.length > 0) {
-      return local;
-    }
-  } catch (err) {
-    // Ignore and return bundled
+    // Firestore timed out or network error; fall back to bundled
   }
 
   return { level: upperLevel, totalExams: allExams.length, exams: allExams };
@@ -58,7 +58,7 @@ export async function getPastExamsIndex(level = 'N3') {
 
 /**
  * Fetch a single past exam document by ID (e.g. 'n3_past_2024_12')
- * Priority: Firestore `jlpt_past_exams/{examId}` -> local public JSON `data/jlpt_past_exams/{level}/{examId}.json`.
+ * Priority: local public JSON `data/jlpt_past_exams/{level}/{examId}.json` -> Firestore `jlpt_past_exams/{examId}`.
  */
 export async function getPastExamById(examId, level = 'N3') {
   if (!examId) return null;
@@ -77,20 +77,20 @@ export async function getPastExamById(examId, level = 'N3') {
     throw new Error(`Local exam file ${normId}.json not found`);
   };
 
-  // 1. Try Firestore
+  // 1. Load local public JSON first
+  try {
+    return await fetchLocalExam();
+  } catch (err) {
+    // Fall back to Firestore
+  }
+
+  // 2. Fallback to Firestore
   try {
     const docRef = doc(db, COLLECTION_NAME, normId);
     const snap = await withTimeout(getDoc(docRef), 1500);
     if (snap?.exists && snap.exists()) {
       return snap.data();
     }
-  } catch (err) {
-    // Firestore timed out or error; fall back to local
-  }
-
-  // 2. Fall back to local public JSON
-  try {
-    return await fetchLocalExam();
   } catch (err) {
     console.error(`[jlpt_past_exams_service] Failed to fetch exam '${normId}':`, err);
   }

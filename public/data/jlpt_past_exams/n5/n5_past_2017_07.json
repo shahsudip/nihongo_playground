@@ -785,10 +785,10 @@
             "を",
             "へ",
             "に",
-            "の&nbsp;"
+            "の"
           ],
           "correct": 4,
-          "correctOption": "の&nbsp;",
+          "correctOption": "の",
           "explanations": [
             "",
             "",
@@ -916,11 +916,11 @@
           "options": [
             "どう",
             "いつ",
-            "どのくらい&nbsp;",
+            "どのくらい",
             "いくら"
           ],
           "correct": 3,
-          "correctOption": "どのくらい&nbsp;",
+          "correctOption": "どのくらい",
           "explanations": [
             "",
             "",
@@ -959,7 +959,7 @@
           "stem": "きょうしつで\r\n先生：「こたえが（ ⭐ ）ときは、わたしに聞いてください。」\r\nỞ lớp họccô giáo : khi không hiểu câu trả lời thì hãy hỏi côhọc sinh : vâng ạ学生：「はい。」",
           "options": [
             "わかりません",
-            "わからない&nbsp;",
+            "わからない",
             "わかったの",
             "わかって"
           ],
@@ -1090,13 +1090,13 @@
           "audioUrl": "",
           "stem": "木村：「田中さん、（ ⭐ ）はキムさんです。」\r\nキム：「はじめまして。キムです。\r\n田中：「田中です。どうぞよろしく。」",
           "options": [
-            "こちら&nbsp;",
+            "こちら",
             "この",
             "これ",
             "ここ"
           ],
           "correct": 1,
-          "correctOption": "こちら&nbsp;",
+          "correctOption": "こちら",
           "explanations": [
             "",
             "",
@@ -1114,11 +1114,11 @@
           "options": [
             "ありがとうござます",
             "どうも",
-            "ええ、いいですよ&nbsp;",
+            "ええ、いいですよ",
             "いいえ、けっこうです"
           ],
           "correct": 3,
-          "correctOption": "ええ、いいですよ&nbsp;",
+          "correctOption": "ええ、いいですよ",
           "explanations": [
             "",
             "",
@@ -1250,7 +1250,7 @@
           "position": 0,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/a1/58/a15869c36ef4fbfcfa2ebff83d60967c5c098b1f",
-          "stem": "&nbsp;&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1272,7 +1272,7 @@
           "position": 1,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/8b/f6/8bf6b8609347a126f09847cdb359f08b0f00bdc0",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1294,7 +1294,7 @@
           "position": 2,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/14/a6/14a6289fcbd82d53a0e059f3781bf80420155183",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1316,7 +1316,7 @@
           "position": 3,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/a0/1f/a01fea7cbf27caa58300834bf0c934b0ba422e60",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1338,7 +1338,7 @@
           "position": 4,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/a8/af/a8afa4d20d0fa2c0a1660c951f9210ff422fea5c",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1360,7 +1360,7 @@
           "position": 5,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/b1/f2/b1f2df0036c917d849f1251d54b4831ff1a8cfe0",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1382,7 +1382,7 @@
           "position": 6,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/cf/ab/cfab28876be5f8131266ae31e6dc5f97db3d8865",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1404,7 +1404,7 @@
           "position": 7,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/fd/f3/fdf353d646c0a71b9c76afd112fa6322e9f7a3d9",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1426,7 +1426,7 @@
           "position": 8,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/3f/bc/3fbc4b666c80ad870fb25782f9c168e55c988039",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1448,7 +1448,7 @@
           "position": 9,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/ca/a2/caa25a537554609f345a5bb4b4a057686bd7620b",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1470,7 +1470,7 @@
           "position": 10,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/ab/a7/aba71779668e538d96f63c2fa74d48d9c3cd4727",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1492,7 +1492,7 @@
           "position": 11,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/4d/a8/4da8b146bc220a931092a3bbd1e0b0c5fb010a8b",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1514,7 +1514,7 @@
           "position": 12,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/89/5b/895bc66cbb5785022a0d86e8c4125f8cd18a5f96",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1536,7 +1536,7 @@
           "position": 13,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/c4/f1/c4f16e6566c10e783efcfe5f3e6dd89ec2029a0f",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1556,7 +1556,7 @@
           "position": 14,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/4c/25/4c251c09763656dac08cbe5937f63ba1a0b5a164",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1576,7 +1576,7 @@
           "position": 15,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/4f/a7/4fa7a2eeedc0baa39cdbd793eaff9ef3d630e910",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1596,7 +1596,7 @@
           "position": 16,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/ae/0e/ae0e73a1f6777fb2aa664e5ffa8f8e526b1453da",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1616,7 +1616,7 @@
           "position": 17,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/22/b9/22b9444074ed173f870114acb1343001e48f8f91",
-          "stem": "&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "",
           "options": [
             "1",
             "2",
@@ -1636,7 +1636,7 @@
           "position": 18,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/9f/f2/9ff221e56c209709e99d060ee78c900fb69640c1",
-          "stem": "1番：&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "1番：",
           "options": [
             "ええ、もうすぐ雨が降ってくるでしょう。",
             "ええ、もうすぐはれるでしょう。",
@@ -1656,7 +1656,7 @@
           "position": 19,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/8e/99/8e999a609d023879ec0245b13f1ad35fb4430464",
-          "stem": "2番&nbsp;&nbsp;&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "2番",
           "options": [
             "じゃ、てつだって。",
             "じゃ、てつだってあげるんです。",
@@ -1676,7 +1676,7 @@
           "position": 20,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/db/8b/db8b2d2f7f4d3df38370eb3919b70d166393e92d",
-          "stem": "3番：&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "3番：",
           "options": [
             "ごめんください。",
             "ごめんなさい。",
@@ -1696,7 +1696,7 @@
           "position": 21,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/df/bc/dfbc6515ce5612d22e3b113c2caebfc41a3399e4",
-          "stem": "4番：&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "4番：",
           "options": [
             "ぜんぶが５００円です。",
             "ぜんぶで５００円です。",
@@ -1716,7 +1716,7 @@
           "position": 22,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/d9/fd/d9fd9aad250362b45993a8851dfbcb278cee4acd",
-          "stem": "5番：&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "5番：",
           "options": [
             "どうもありがとう。",
             "どうぞありがとう。",
@@ -1736,7 +1736,7 @@
           "position": 23,
           "mondai": 1,
           "audioUrl": "https://trynihongo.com/upload/mooddata/f1/f0/f1f00c7f32ad3b1c50e00ac67b9c649d09bd5a0a",
-          "stem": "6番：&nbsp;\n                        \n                            \n                                \n                            \n                        \n                    &nbsp;",
+          "stem": "6番：",
           "options": [
             "いいえ、みました。",
             "はい、もうです。",

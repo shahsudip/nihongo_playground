@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getPastExamsIndex, getPastExamHistory } from '../utils/jlpt_past_exams_service.js';
 import LoadingSpinner from '../utils/loading_spinner.jsx';
+import { ShibaSenseiIllustration } from './ui/AdventureArtwork.jsx';
 
 const LEVEL_META = {
   n5: { title: 'N5', name: 'Beginner', badge: 'Introductory', color: 'emerald' },
@@ -31,7 +32,6 @@ const JlptPastQuestionsListPage = () => {
 
   const lvlKey = (level || 'n3').toLowerCase();
   const lvlUpper = lvlKey.toUpperCase();
-  const meta = LEVEL_META[lvlKey] || LEVEL_META.n3;
 
   useEffect(() => {
     let isMounted = true;
@@ -105,124 +105,108 @@ const JlptPastQuestionsListPage = () => {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 animate-fade-in">
-      {/* Breadcrumb Navigation */}
-      <nav aria-label="Breadcrumb" className="mb-6">
-        <ol className="flex flex-wrap items-center gap-2 text-xs md:text-sm font-medium text-gray-500 dark:text-gray-400">
-          <li>
-            <Link to="/" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
-              Home
-            </Link>
-          </li>
-          <li>/</li>
-          <li>
-            <Link to="/levels" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
-              Levels
-            </Link>
-          </li>
-          <li>/</li>
-          <li>
-            <Link to={`/levels/${lvlKey}`} className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
-              {lvlUpper}
-            </Link>
-          </li>
-          <li>/</li>
-          <li className="text-gray-900 dark:text-white font-bold">
-            Past JLPT Exams (過去問)
-          </li>
-        </ol>
-      </nav>
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fade-in">
+      {/* Top Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => navigate(`/levels/${lvlKey}`)}
+          className="btn-quest btn-quest-white px-3.5 py-2 text-xs"
+        >
+          <span>←</span>
+          <span>Back to {lvlUpper} Island</span>
+        </button>
 
-      {/* Header Banner */}
-      <div className="mb-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <Link
+          to={`/check-level?level=${lvlUpper}`}
+          className="btn-quest btn-quest-emerald px-4 py-2 text-xs"
+        >
+          <span>⚡ {lvlUpper} Kanji &amp; Vocab Check</span>
+        </Link>
+      </div>
+
+      {/* Gamified Past Exam Shrine Hero Banner */}
+      <div className="rounded-3xl bg-gradient-to-r from-orange-500 via-rose-500 to-red-600 p-6 sm:p-7 text-white shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+          <div className="w-16 h-16 rounded-2xl bg-white/20 border-2 border-white/30 flex items-center justify-center text-3xl shrink-0">
+            <span aria-hidden="true">🏛️</span>
+          </div>
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 border border-red-200/60 dark:border-red-800/40 text-red-700 dark:text-red-300 text-xs font-black uppercase mb-3">
-              <span>🏛️</span>
-              <span>Official Real Japanese Exam Papers • {exams.length} Test Sessions</span>
+            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/20 text-[11px] font-extrabold uppercase tracking-wider mb-1">
+              <span>Zone 5 · Past Exam Shrine · {exams.length} Official Sessions</span>
             </div>
-            <h1 className="text-3xl md:text-5xl font-black text-gray-900 dark:text-white tracking-tight">
+            <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
               JLPT {lvlUpper} Past Exams (過去問)
             </h1>
-            <p className="text-sm text-gray-600 dark:text-gray-300 mt-2 max-w-2xl font-medium">
-              Official past exam papers organized by year and session. Tested with authentic 180-point scaled scoring: <span className="font-bold text-emerald-600 dark:text-emerald-400">95 / 180 to pass</span> with <span className="font-bold text-amber-600 dark:text-amber-400">&ge; 19 points</span> minimum per section.
+            <p className="text-xs sm:text-sm text-white/90 mt-1 max-w-2xl font-medium">
+              Authentic 180-point scaled scoring: <strong>95 / 180 to pass</strong> with <strong>≥ 19 pts</strong> minimum per section.
             </p>
           </div>
+        </div>
 
-          {/* Quick Stats Pill */}
-          <div className="flex items-center gap-3 p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200/80 dark:border-white/10 shadow-sm">
-            <div className="text-center px-2">
-              <span className="block text-2xl font-black text-gray-900 dark:text-white font-mono">
-                {stats.completedCount} / {exams.length}
+        {/* Stats Pill + Shiba */}
+        <div className="flex items-center justify-center gap-3">
+          <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-black/20 border border-white/20 backdrop-blur-sm">
+            <div className="text-center px-1.5">
+              <span className="block text-xl font-black font-mono">
+                {stats.completedCount}/{exams.length}
               </span>
-              <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                Attempted
-              </span>
+              <span className="text-[10px] font-extrabold uppercase opacity-80">Done</span>
             </div>
-            <div className="w-px h-8 bg-gray-200 dark:bg-zinc-700" />
-            <div className="text-center px-2">
-              <span className="block text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
+            <div className="w-px h-7 bg-white/20" />
+            <div className="text-center px-1.5">
+              <span className="block text-xl font-black font-mono text-emerald-200">
                 {stats.passedCount}
               </span>
-              <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                Passed (合格)
-              </span>
+              <span className="text-[10px] font-extrabold uppercase opacity-80">Passed</span>
             </div>
             {stats.completedCount > 0 && (
               <>
-                <div className="w-px h-8 bg-gray-200 dark:bg-zinc-700" />
-                <div className="text-center px-2">
-                  <span className="block text-2xl font-black text-sky-600 dark:text-sky-400 font-mono">
+                <div className="w-px h-7 bg-white/20" />
+                <div className="text-center px-1.5">
+                  <span className="block text-xl font-black font-mono text-amber-200">
                     {stats.avgScore}
                   </span>
-                  <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Avg Scaled /180
-                  </span>
+                  <span className="text-[10px] font-extrabold uppercase opacity-80">Avg /180</span>
                 </div>
               </>
             )}
           </div>
-        </div>
-
-        {/* Year Filter Pills */}
-        <div className="flex items-center gap-2 mt-6 overflow-x-auto pb-2 scrollbar-none">
-          <span className="text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mr-1 shrink-0">
-            Year Filter:
-          </span>
-          <button
-            type="button"
-            onClick={() => setSelectedYear('ALL')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 ${
-              selectedYear === 'ALL'
-                ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900 shadow-sm'
-                : 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-zinc-700'
-            }`}
-          >
-            All Years ({exams.length})
-          </button>
-          {availableYears.map(year => {
-            const count = exams.filter(e => e.year === year).length;
-            const isSelected = selectedYear === year.toString();
-            return (
-              <button
-                key={year}
-                type="button"
-                onClick={() => setSelectedYear(year.toString())}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 ${
-                  isSelected
-                    ? 'bg-red-600 text-white shadow-sm'
-                    : 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-zinc-700'
-                }`}
-              >
-                {year}年 ({count})
-              </button>
-            );
-          })}
+          <ShibaSenseiIllustration className="hidden xl:block w-16 h-16 shrink-0" mood="happy" />
         </div>
       </div>
 
-      {/* Grid of Past Exam Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 stagger-children">
+      {/* Chunky Year Filter Pills */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+        <button
+          type="button"
+          onClick={() => setSelectedYear('ALL')}
+          className={`btn-quest px-3.5 py-1.5 text-xs shrink-0 ${
+            selectedYear === 'ALL' ? 'btn-quest-coral' : 'btn-quest-white'
+          }`}
+        >
+          All Years ({exams.length})
+        </button>
+        {availableYears.map(year => {
+          const count = exams.filter(e => e.year === year).length;
+          const isSelected = selectedYear === year.toString();
+          return (
+            <button
+              key={year}
+              type="button"
+              onClick={() => setSelectedYear(year.toString())}
+              className={`btn-quest px-3.5 py-1.5 text-xs shrink-0 ${
+                isSelected ? 'btn-quest-coral' : 'btn-quest-white'
+              }`}
+            >
+              {year}年 ({count})
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Grid of Gamified Past Exam Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 stagger-children">
         {filteredExams.map((exam) => {
           const testIdentifier = exam.testId || exam.id;
           const qid = `jlpt-past-${testIdentifier}`;
@@ -235,85 +219,78 @@ const JlptPastQuestionsListPage = () => {
           return (
             <div
               key={testIdentifier}
-              className="bg-white dark:bg-zinc-900 border border-gray-200/80 dark:border-white/10 rounded-3xl p-6 shadow-sm hover:shadow-xl hover:border-red-500/50 dark:hover:border-red-500/40 transition-all duration-300 flex flex-col justify-between"
+              className={`quest-card quest-card-interactive bg-card ${
+                isPassed
+                  ? 'border-emerald-400 dark:border-emerald-500/50'
+                  : 'border-slate-200 dark:border-slate-700 hover:border-orange-400'
+              } p-5 flex flex-col justify-between shadow-xs`}
             >
               <div>
-                {/* Header: Session Name & Pass Badge */}
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-10 h-10 rounded-2xl flex items-center justify-center text-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200/50 dark:border-red-800/40">
+                {/* Header: Session Name & Pass Stamp */}
+                <div className="flex items-start justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-11 h-11 rounded-2xl flex items-center justify-center text-lg bg-orange-500/15 text-orange-600 dark:text-orange-400 border-2 border-orange-500/30 shrink-0">
                       📅
                     </span>
                     <div>
-                      <span className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block">
-                        {exam.shortName?.startsWith('DTTN') ? `${exam.year}年 • Mock Set #${exam.month}` : `${exam.year}年 • ${exam.month === 12 ? 'December' : 'July'} Session`}
+                      <span className="text-[11px] font-extrabold text-muted-foreground uppercase tracking-wider block">
+                        {exam.shortName?.startsWith('DTTN') ? `${exam.year}年 • Mock Set #${exam.month}` : `${exam.year}年 • ${exam.month === 12 ? 'December' : 'July'}`}
                       </span>
-                      <h2 className="text-lg font-black text-gray-900 dark:text-white">
+                      <h2 className="text-lg font-black text-foreground japanese-text">
                         {exam.sessionName || `${exam.year}年${exam.month}月`}
                       </h2>
                     </div>
                   </div>
 
                   {hasAttempt && (
-                    <div className="text-right">
+                    <div className="text-right shrink-0">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-black uppercase font-mono border ${
+                        className={`inline-block px-2.5 py-0.5 rounded-xl text-[11px] font-black uppercase font-mono border-2 ${
                           isPassed
-                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
-                            : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400'
+                            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-400'
                         }`}
                       >
-                        {isPassed ? '合格 PASSED' : '不合格 FAILED'}
+                        {isPassed ? '合格 PASS' : 'RETRY'}
                       </span>
                       {typeof totalScaled === 'number' && (
-                        <span className="block text-[11px] font-mono font-bold text-gray-600 dark:text-gray-400 mt-0.5">
-                          {totalScaled} / {maxScaled} 点
+                        <span className="block text-[11px] font-mono font-extrabold text-muted-foreground mt-0.5">
+                          {totalScaled}/{maxScaled} 点
                         </span>
                       )}
                     </div>
                   )}
                 </div>
 
-                {/* Subtitle & Specs */}
-                <p className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-4 line-clamp-1">
-                  {exam.japaneseTitle}
-                </p>
-
-                {/* Exam Metadata Chips */}
-                <div className="flex flex-wrap gap-2 mb-5">
-                  <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-gray-300 flex items-center gap-1">
-                    <span>⏱️</span>
-                    <span>{exam.totalMinutes || 140} mins</span>
+                {/* Metadata Chips */}
+                <div className="flex flex-wrap gap-1.5 mb-4">
+                  <span className="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-slate-100 dark:bg-slate-800 text-foreground">
+                    ⏱️ {exam.totalMinutes || 140}m
                   </span>
-                  <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-gray-300 flex items-center gap-1">
-                    <span>📝</span>
-                    <span>{exam.totalQuestions} Questions</span>
+                  <span className="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-slate-100 dark:bg-slate-800 text-foreground">
+                    📝 {exam.totalQuestions} Qs
                   </span>
-                  <span className="px-2.5 py-1 rounded-xl text-xs font-bold bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-gray-300 flex items-center gap-1">
-                    <span>🎯</span>
-                    <span>180 Scaled Pts</span>
+                  <span className="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-slate-100 dark:bg-slate-800 text-foreground">
+                    🎯 180 Pts
                   </span>
                 </div>
 
                 {/* Sections list */}
-                <div className="space-y-2 mb-6">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-gray-400 dark:text-gray-500 block">
-                    Exam Sections:
-                  </span>
-                  {exam.sections?.map((sec, idx) => {
+                <div className="space-y-1.5 mb-5">
+                  {exam.sections?.map((sec) => {
                     const icon = SECTION_ICONS[sec.id] || '📋';
                     return (
                       <Link
                         key={sec.id}
                         to={`/levels/${lvlKey}/past-questions/${testIdentifier}/${sec.id}`}
-                        className="flex items-center justify-between p-2 rounded-xl text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors border border-transparent hover:border-gray-200 dark:hover:border-zinc-700 group"
+                        className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-foreground bg-background hover:bg-orange-500/10 border border-border hover:border-orange-400/60 transition-colors group"
                       >
                         <span className="flex items-center gap-2 truncate">
                           <span>{icon}</span>
-                          <span className="truncate">{sec.title}</span>
+                          <span className="truncate japanese-text">{sec.title}</span>
                         </span>
-                        <span className="text-[11px] font-mono text-gray-500 dark:text-gray-400 group-hover:text-red-600 dark:group-hover:text-red-400 shrink-0">
-                          {sec.questionCount}問 &rarr;
+                        <span className="text-[11px] font-mono text-muted-foreground group-hover:text-orange-600 dark:group-hover:text-orange-400 shrink-0">
+                          {sec.questionCount}問 →
                         </span>
                       </Link>
                     );
@@ -321,35 +298,35 @@ const JlptPastQuestionsListPage = () => {
                 </div>
               </div>
 
-              {/* Main Action Button */}
-              <div className="pt-4 border-t border-gray-100 dark:border-white/5 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => navigate(`/levels/${lvlKey}/past-questions/${testIdentifier}`)}
-                  className="w-full py-2.5 px-4 rounded-xl text-xs font-black bg-red-600 hover:bg-red-500 text-white shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>{hasAttempt ? '🔄 Retake Full Exam' : '🚀 Take Full Exam (本番模試)'}</span>
-                  <span>&rarr;</span>
-                </button>
-              </div>
+              {/* Chunky 3D Main Action Button */}
+              <button
+                type="button"
+                onClick={() => navigate(`/levels/${lvlKey}/past-questions/${testIdentifier}`)}
+                className={`w-full btn-quest py-2.5 px-4 text-xs ${
+                  isPassed ? 'btn-quest-emerald' : 'btn-quest-coral'
+                }`}
+              >
+                <span>{hasAttempt ? '🔄 Retake Full Exam' : '🚀 Take Full Exam (本番模試)'}</span>
+                <span>→</span>
+              </button>
             </div>
           );
         })}
       </div>
 
       {filteredExams.length === 0 && (
-        <div className="text-center py-16 bg-white dark:bg-zinc-900 border border-gray-200/80 dark:border-white/10 rounded-3xl mt-6">
+        <div className="quest-card text-center py-14 bg-card border-border">
           <div className="text-4xl mb-3">📁</div>
-          <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">
+          <h3 className="text-lg font-black text-foreground mb-1">
             No past exams found for year {selectedYear}.
           </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-            Try selecting "All Years" to view all available exam sessions.
+          <p className="text-xs text-muted-foreground mb-4">
+            Try selecting &ldquo;All Years&rdquo; to view all available exam sessions.
           </p>
           <button
             type="button"
             onClick={() => setSelectedYear('ALL')}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-gray-900 text-white dark:bg-white dark:text-gray-900"
+            className="btn-quest btn-quest-coral px-5 py-2 text-xs"
           >
             Show All Years
           </button>

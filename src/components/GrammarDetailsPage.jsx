@@ -1,218 +1,270 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate, useParams, Link } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
+import { ShibaSenseiIllustration } from './ui/AdventureArtwork.jsx';
 
 export default function GrammarDetailsPage() {
   const { level, id } = useParams();
+  const displayLevel = level ? level.toUpperCase() : 'N5';
   const location = useLocation();
   const navigate = useNavigate();
-  
-  const { grammars, globalIdx } = location.state || { grammars: [], globalIdx: -1 };
-  const [grammar, setGrammar] = useState(null);
-  const [loading, setLoading] = useState(true);
+
+  const stateGrammars = useMemo(() => location.state?.grammars || [], [location.state]);
+  const globalIdx = typeof location.state?.globalIdx === 'number' ? location.state.globalIdx : -1;
+
+  const [grammar, setGrammar] = useState(stateGrammars[globalIdx] || null);
+  const [loading, setLoading] = useState(!stateGrammars[globalIdx]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (stateGrammars[globalIdx]) {
+      setGrammar(stateGrammars[globalIdx]);
+      setLoading(false);
+      return;
+    }
+    if (!id || !level) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
     const fetchGrammar = async () => {
-      if (grammars && grammars.length > 0 && globalIdx >= 0 && grammars[globalIdx]) {
-        setGrammar(grammars[globalIdx]);
-        setLoading(false);
-      } else if (id && level) {
-        try {
-          const docRef = doc(db, 'JLPT-matome', level.toUpperCase(), 'grammarlist', decodeURIComponent(id));
-          const docSnap = await getDoc(docRef);
-          if (docSnap.exists()) {
-            setGrammar({ id: docSnap.id, ...docSnap.data() });
-          }
-        } catch (err) {
-          console.error("Error fetching grammar:", err);
-        } finally {
-          setLoading(false);
+      setLoading(true);
+      try {
+        const docRef = doc(db, 'JLPT-matome', displayLevel, 'grammarlist', decodeURIComponent(id));
+        const docSnap = await getDoc(docRef);
+        if (!cancelled && docSnap.exists()) {
+          setGrammar({ id: docSnap.id, ...docSnap.data() });
         }
-      } else {
-        setLoading(false);
+      } catch (err) {
+        console.error('Error fetching grammar:', err);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     };
     fetchGrammar();
-  }, [globalIdx, id, level, grammars]);
+    return () => {
+      cancelled = true;
+    };
+  }, [globalIdx, id, level, displayLevel, stateGrammars]);
+
+  const hasPrev = globalIdx > 0 && stateGrammars.length > 0;
+  const hasNext = globalIdx >= 0 && globalIdx < stateGrammars.length - 1;
+
+  const goPrev = useCallback(() => {
+    if (hasPrev) {
+      navigate(`/levels/${level}/grammar-details/${encodeURIComponent(stateGrammars[globalIdx - 1].id)}`, {
+        state: { grammars: stateGrammars, globalIdx: globalIdx - 1 },
+      });
+    }
+  }, [hasPrev, navigate, level, stateGrammars, globalIdx]);
+
+  const goNext = useCallback(() => {
+    if (hasNext) {
+      navigate(`/levels/${level}/grammar-details/${encodeURIComponent(stateGrammars[globalIdx + 1].id)}`, {
+        state: { grammars: stateGrammars, globalIdx: globalIdx + 1 },
+      });
+    }
+  }, [hasNext, navigate, level, stateGrammars, globalIdx]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowLeft') goPrev();
+      if (e.key === 'ArrowRight') goNext();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [goPrev, goNext]);
 
   if (loading) {
     return (
-      <div className="bg-white min-h-screen text-black flex justify-center items-center">
-        <p className="text-xl">Loading...</p>
+      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-3 px-4">
+        <ShibaSenseiIllustration className="w-20 h-20 animate-adventure-float" mood="happy" />
+        <p className="text-base font-extrabold">Loading Grammar Pattern…</p>
       </div>
     );
   }
 
   if (!grammar) {
     return (
-      <div className="bg-white min-h-screen text-black">
-        <div className="flex justify-center items-center h-64">
-          <p className="text-xl">Grammar details not found. Please go back to the list.</p>
-        </div>
+      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 px-4 text-center">
+        <p className="text-lg font-extrabold">Grammar details not found.</p>
+        <Link to={`/levels/${level}/grammar-list`} className="btn-quest btn-quest-emerald px-5 py-2.5 text-sm">
+          ← Back to Grammar Bridge
+        </Link>
       </div>
     );
   }
 
-  const hasPrev = globalIdx > 0;
-  const hasNext = globalIdx < grammars.length - 1;
-
-  const goPrev = () => {
-    if (hasPrev) {
-      navigate(`/levels/${level}/grammar-details/${encodeURIComponent(grammars[globalIdx - 1].id)}`, {
-        state: { grammars, globalIdx: globalIdx - 1 }
-      });
-    }
-  };
-
-  const goNext = () => {
-    if (hasNext) {
-      navigate(`/levels/${level}/grammar-details/${encodeURIComponent(grammars[globalIdx + 1].id)}`, {
-        state: { grammars, globalIdx: globalIdx + 1 }
-      });
-    }
-  };
-
   return (
-    <div className="bg-gray-50 min-h-screen text-black pb-12">
-      <div className="max-w-4xl mx-auto px-4 pt-2 pb-8">
-        <Link to={`/levels/${level}/grammar-list`} className="text-sm font-semibold text-blue-500 hover:underline mb-4 inline-block">
-          &larr; Back to Grammar List
-        </Link>
-        
-        <div className="bg-white rounded-xl shadow-lg border border-gray-300 transform transition-all relative overflow-hidden mb-8">
-          <div className="p-6 md:p-10 text-center">
-            
-            <div className="inline-block bg-white shadow-md rounded-lg p-6 border border-gray-300 mb-8 min-w-[200px]">
-              <h1 className="text-5xl md:text-7xl font-extrabold tracking-wide text-gray-800">{grammar.title}</h1>
-              <p className="mt-4 text-sm font-bold uppercase text-gray-500 tracking-widest">Grammar Details</p>
+    <div className="min-h-screen bg-background text-foreground pb-12">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+        {/* Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link to={`/levels/${level}/grammar-list`} className="btn-quest btn-quest-white px-3.5 py-2 text-xs">
+            <span>←</span>
+            <span>Back to {displayLevel} Grammar Bridge</span>
+          </Link>
+          {stateGrammars.length > 0 && globalIdx >= 0 && (
+            <span className="px-3 py-1.5 rounded-xl bg-violet-500/15 border-2 border-violet-500/30 text-violet-700 dark:text-violet-300 text-xs font-extrabold font-mono">
+              #{globalIdx + 1} / {stateGrammars.length}
+            </span>
+          )}
+        </div>
+
+        {/* Grammar Hero Card */}
+        <div className="rounded-3xl bg-gradient-to-br from-violet-500 via-purple-600 to-indigo-600 p-6 sm:p-8 text-white shadow-md text-center space-y-2.5">
+          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-white/20 text-[11px] font-extrabold uppercase tracking-wider">
+            <span>JLPT {displayLevel} Grammar Pattern</span>
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-black japanese-text tracking-wide">
+            {grammar.title}
+          </h1>
+          <p className="text-base sm:text-xl font-bold text-violet-100">
+            {grammar.meaning || '—'}
+          </p>
+        </div>
+
+        {/* Formation & Definition */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="quest-card bg-violet-50/70 dark:bg-violet-500/10 border-violet-300 dark:border-violet-500/30 p-5 space-y-1.5">
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-violet-700 dark:text-violet-300">
+              🔧 Formation (How to Use)
             </div>
-
-            <div className="bg-black text-white rounded-lg px-4 py-3 text-center uppercase text-lg font-bold mb-6 tracking-wide shadow-md">
-              Meaning
+            <p className="text-base font-black text-foreground japanese-text leading-relaxed">
+              {grammar.how_to_use || 'Noun/Adjective/Verb + specific ending.'}
+            </p>
+          </div>
+          <div className="quest-card bg-card border-slate-200 dark:border-slate-700 p-5 space-y-1.5">
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              📘 Definition &amp; Nuance
             </div>
-            <p className="text-xl md:text-2xl mt-4 mb-6 text-gray-800 font-medium leading-relaxed">{grammar.meaning || '-'}</p>
-
-            <div className="bg-black text-white rounded-lg px-4 py-3 text-center uppercase text-lg font-bold mb-6 tracking-wide shadow-md">
-              Definition
-            </div>
-            <p className="text-xl mt-4 mb-6 text-gray-800 leading-relaxed">{grammar.definition || 'Used to indicate specific grammatical expression.'}</p>
-
-            <div className="bg-black text-white rounded-lg px-4 py-3 text-center uppercase text-lg font-bold mb-6 tracking-wide shadow-md">
-              How to use
-            </div>
-            <p className="text-xl mt-4 mb-6 text-gray-800 leading-relaxed">{grammar.how_to_use || 'Noun/Adjective/Verb + specific ending.'}</p>
-
-            {grammar.table && grammar.table.length > 0 && (
-              <div className="overflow-hidden rounded-lg border border-gray-300 mx-auto w-full max-w-xl mb-10 shadow-sm">
-                <table className="w-full border-collapse table-auto text-center text-lg bg-white">
-                  <thead>
-                    <tr className="bg-gray-100 border-b border-gray-300">
-                      <th className="px-4 py-3 font-bold text-gray-800">Common Usage</th>
-                      <th className="px-4 py-3 font-bold text-gray-800 border-l border-gray-300">Formal Usage</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {grammar.table.map((row, i) => (
-                      <tr key={i} className="border-b border-gray-300 last:border-0 hover:bg-gray-50 transition-colors">
-                        <td className="px-4 py-3 text-gray-800">{row.common || '-'}</td>
-                        <td className="px-4 py-3 text-gray-800 border-l border-gray-300">{row.formal || '-'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            <div className="bg-black text-white rounded-lg px-4 py-3 text-center uppercase text-lg font-bold mt-10 mb-6 tracking-wide shadow-md">
-              Context, limitations and specificities
-            </div>
-            
-            <div className="text-left bg-white p-6 md:p-8 rounded-lg border border-gray-300 shadow-sm space-y-6">
-              <div>
-                <div className="inline-block border-2 border-black bg-white text-black font-bold rounded-full px-4 py-1 mb-3">
-                  When to use?
-                </div>
-                <p className="text-gray-700 text-lg leading-relaxed">{grammar.when_to_use || 'Typically used in written and spoken forms.'}</p>
-              </div>
-              
-              {grammar.limitations && grammar.limitations.length > 0 && (
-                <div>
-                  <div className="inline-block border-2 border-black bg-white text-black font-bold rounded-full px-4 py-1 mb-3">
-                    Limitations and specificities
-                  </div>
-                  <ul className="list-disc list-inside space-y-2 text-gray-700 text-lg ml-2">
-                    {grammar.limitations.map((lim, i) => (
-                      <li key={i} className="leading-relaxed">{lim}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              
-              <div>
-                <div className="inline-block border-2 border-black bg-white text-black font-bold rounded-full px-4 py-1 mb-3">
-                  Is it used often?
-                </div>
-                <div className="flex flex-col items-center bg-gray-50 border border-gray-300 rounded-lg px-6 py-4 max-w-xs mt-2">
-                  <span className="text-sm font-bold uppercase mb-3 text-gray-800">Usage Frequency</span>
-                  <div className="flex items-center mb-2 space-x-1">
-                    {[...Array(10)].map((_, i) => (
-                      <div key={i} className="w-3 h-3 rounded-full bg-green-500 shadow-sm"></div>
-                    ))}
-                  </div>
-                  <span className="text-xs text-gray-600 uppercase text-center font-bold">Very Frequent</span>
-                </div>
-              </div>
-            </div>
-
-            {grammar.examples && grammar.examples.length > 0 && (
-              <>
-                <div className="bg-black text-white rounded-lg px-4 py-3 text-center uppercase text-lg font-bold mb-6 tracking-wide shadow-md mt-10">
-                  Examples using {grammar.title}
-                </div>
-                <div className={`grid gap-4 ${grammar.examples.length > 1 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
-                  {grammar.examples.map((ex, i) => (
-                    <div key={i} className="flex flex-col items-center justify-between p-5 border border-gray-300 rounded-xl shadow-sm bg-gradient-to-r from-gray-100 to-white hover:border-black transition-colors">
-                      <div className="flex-grow min-w-0 text-center space-y-2 w-full">
-                        <p className="text-xl md:text-2xl font-bold text-gray-800 leading-snug">{ex.japanese}</p>
-                        {ex.hiragana && ex.hiragana !== ex.japanese && <p className="text-base md:text-lg text-gray-600 italic leading-relaxed">{ex.hiragana}</p>}
-                        {ex.romaji && <p className="text-sm md:text-md text-gray-500 font-mono break-words">{ex.romaji}</p>}
-                        <p className="text-base md:text-lg text-black break-words font-bold pt-1 border-t border-black/10">{ex.english}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-
+            <p className="text-sm sm:text-base font-medium text-foreground leading-relaxed">
+              {grammar.definition || 'Used to indicate a specific grammatical expression.'}
+            </p>
           </div>
         </div>
 
-        {/* Previous / Next Navigation */}
-        <div className="flex justify-between items-center bg-white p-4 rounded-lg shadow-md border border-gray-300">
-          <button 
-            onClick={goPrev}
-            disabled={!hasPrev}
-            className="px-6 py-3 border border-black rounded-md bg-white text-black font-bold hover:bg-black hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            &larr; Previous Grammar
-          </button>
-          <button 
-            onClick={() => navigate(`/levels/${level}/grammar-list`)}
-            className="px-6 py-3 border border-gray-300 rounded-md bg-gray-100 text-gray-700 font-bold hover:bg-gray-200 transition-colors"
-          >
-            Back to List
-          </button>
-          <button 
-            onClick={goNext}
-            disabled={!hasNext}
-            className="px-6 py-3 border border-black rounded-md bg-white text-black font-bold hover:bg-black hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            Next Grammar &rarr;
-          </button>
+        {/* Common vs Formal Usage Table */}
+        {grammar.table && grammar.table.length > 0 && (
+          <div className="quest-card bg-card border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div className="px-5 py-3 border-b border-border bg-slate-50 dark:bg-slate-800/60 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
+              Common vs Formal Conjugation
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-center text-sm sm:text-base">
+                <thead>
+                  <tr className="border-b border-border bg-slate-50/60 dark:bg-slate-800/30">
+                    <th className="px-4 py-3 font-extrabold text-foreground">Common Usage</th>
+                    <th className="px-4 py-3 font-extrabold text-foreground border-l border-border">Formal Usage</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {grammar.table.map((row, i) => (
+                    <tr key={i} className="border-b border-border/60 last:border-0">
+                      <td className="px-4 py-3 font-semibold japanese-text">{row.common || '—'}</td>
+                      <td className="px-4 py-3 font-semibold japanese-text border-l border-border/60">{row.formal || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Context, Limitations & Frequency */}
+        <div className="quest-card bg-card border-slate-200 dark:border-slate-700 p-5 space-y-5">
+          <div>
+            <span className="inline-block px-3 py-1 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold mb-2">
+              💡 When to Use
+            </span>
+            <p className="text-sm sm:text-base text-foreground leading-relaxed">
+              {grammar.when_to_use || 'Typically used in written and spoken Japanese.'}
+            </p>
+          </div>
+
+          {grammar.limitations && grammar.limitations.length > 0 && (
+            <div>
+              <span className="inline-block px-3 py-1 rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300 text-xs font-extrabold mb-2">
+                ⚠️ Limitations &amp; Notes
+              </span>
+              <ul className="list-disc list-inside space-y-1.5 text-sm sm:text-base text-foreground">
+                {grammar.limitations.map((lim, i) => (
+                  <li key={i} className="leading-relaxed">{lim}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="pt-3 border-t border-border/60 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
+              Usage Frequency
+            </span>
+            <div className="flex items-center gap-1.5">
+              {Array.from({ length: 10 }).map((_, i) => (
+                <span key={i} className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+              ))}
+              <span className="ml-2 text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
+                Very Frequent
+              </span>
+            </div>
+          </div>
         </div>
 
+        {/* Example Sentences */}
+        {grammar.examples && grammar.examples.length > 0 && (
+          <div className="quest-card bg-card border-slate-200 dark:border-slate-700 p-5 space-y-4">
+            <h2 className="text-sm sm:text-base font-black text-foreground flex items-center gap-2">
+              <span aria-hidden="true">💬</span>
+              <span>Examples using {grammar.title}</span>
+            </h2>
+            <div className={`grid gap-3 ${grammar.examples.length > 1 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
+              {grammar.examples.map((ex, i) => (
+                <div
+                  key={i}
+                  className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border-2 border-border/80 space-y-1.5"
+                >
+                  <p className="text-base sm:text-lg font-extrabold text-foreground japanese-text leading-relaxed">
+                    {ex.japanese}
+                  </p>
+                  {ex.hiragana && ex.hiragana !== ex.japanese && (
+                    <p className="text-xs font-semibold text-violet-700 dark:text-violet-400 japanese-text">{ex.hiragana}</p>
+                  )}
+                  {ex.romaji && <p className="text-xs text-muted-foreground font-mono">{ex.romaji}</p>}
+                  <p className="text-sm font-bold text-foreground pt-1.5 border-t border-border/60">{ex.english}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Prev / List / Next Footer */}
+        <div className="quest-card bg-card border-border p-3.5 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={goPrev}
+            disabled={!hasPrev}
+            className="btn-quest btn-quest-white px-4 py-2.5 text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            ← Previous Pattern
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate(`/levels/${level}/grammar-list`)}
+            className="btn-quest btn-quest-white px-4 py-2.5 text-xs"
+          >
+            All Grammar
+          </button>
+          <button
+            type="button"
+            onClick={goNext}
+            disabled={!hasNext}
+            className="btn-quest btn-quest-emerald px-4 py-2.5 text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Next Pattern →
+          </button>
+        </div>
       </div>
     </div>
   );

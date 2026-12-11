@@ -1424,7 +1424,12 @@ const JlptPracticeTestQuizPage = ({ isPastExam: propIsPastExam }) => {
               <div className="space-y-4 text-left select-text py-2">
                 {isStarQuestion(currentQ) ? (
                   <StarExplanationCard question={currentQ} />
-                ) : currentQ.explanation ? (
+                ) : currentQ.explanationHtml ? (
+                  <SafeHtml
+                    className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/50 text-xs sm:text-sm text-gray-800 dark:text-gray-200 leading-relaxed space-y-2"
+                    html={formatJlptRuby(currentQ.explanationHtml)}
+                  />
+                ) : currentQ.explanation && !/^(?:正解|Correct)[:：]?\s*[1-4１-４]?(?:\s*[（(].*[)）])?$/.test(currentQ.explanation.trim()) ? (
                   <StructuredExplanationView explanation={currentQ.explanation} />
                 ) : (
                   <div className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
@@ -1445,7 +1450,7 @@ const JlptPracticeTestQuizPage = ({ isPastExam: propIsPastExam }) => {
                 )}
 
                 {/* Distractor explanations if no full structured explanation was provided */}
-                {!isStarQuestion(currentQ) && !currentQ.explanation && currentQ.options && currentQ.options.length > 1 && (
+                {!isStarQuestion(currentQ) && !currentQ.explanationHtml && !currentQ.explanation && currentQ.options && currentQ.options.length > 1 && (
                   <details className="text-xs text-gray-600 dark:text-gray-400 pt-2 border-t border-emerald-500/10 cursor-pointer group/distractor">
                     <summary className="font-bold text-emerald-700 dark:text-emerald-400 select-none flex items-center justify-between py-1 hover:underline">
                       <span>🔍 他の選択肢の解説（なぜ他は間違い？）</span>
@@ -1459,12 +1464,13 @@ const JlptPracticeTestQuizPage = ({ isPastExam: propIsPastExam }) => {
                         return (
                           <div key={k} className="p-2.5 rounded-xl bg-gray-50/70 dark:bg-white/[0.03] border border-gray-200/50 dark:border-white/5">
                             <div className="font-semibold text-gray-800 dark:text-gray-200 mb-0.5">
-                              選択肢 {k + 1}）<span dangerouslySetInnerHTML={{ __html: formatJlptRuby(opt) }} />
+                              選択肢 {k + 1}）<SafeHtml as="span" html={formatJlptRuby(opt)} />
                             </div>
                             {reason ? (
-                              <p
+                              <SafeHtml
+                                as="p"
                                 className="text-gray-600 dark:text-gray-400 pl-3 border-l-2 border-emerald-500/40 italic leading-relaxed"
-                                dangerouslySetInnerHTML={{ __html: formatJlptRuby(reason) }}
+                                html={formatJlptRuby(reason)}
                               />
                             ) : (
                               <p className="text-gray-500 dark:text-gray-400 pl-3 border-l-2 border-gray-300 dark:border-zinc-700 italic">

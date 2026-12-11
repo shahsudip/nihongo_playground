@@ -478,3 +478,108 @@ dialog::backdrop {
   transform: rotateY(180deg);
 }
 
+/* ==========================================================================
+   Gamified Adventure Design System (MaruMori / Duolingo Inspired)
+   ========================================================================== */
+@keyframes adventure-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+.animate-adventure-float {
+  animation: adventure-float 4.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-adventure-float {
+    animation: none;
+  }
+}
+
+.btn-quest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 800;
+  border-radius: 1rem;
+  border-width: 2px;
+  border-bottom-width: 4px;
+  transition: transform 120ms ease, filter 120ms ease, border-bottom-width 120ms ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.btn-quest:hover {
+  filter: brightness(1.04);
+}
+
+.btn-quest:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.btn-quest-emerald {
+  background-color: #10b981;
+  border-color: #059669;
+  border-bottom-color: #047857;
+  color: #ffffff;
+}
+
+.btn-quest-coral {
+  background-color: #ff6b4a;
+  border-color: #ea580c;
+  border-bottom-color: #c2410c;
+  color: #ffffff;
+}
+
+.btn-quest-sky {
+  background-color: #0ea5e9;
+  border-color: #0284c7;
+  border-bottom-color: #0369a1;
+  color: #ffffff;
+}
+
+.btn-quest-white {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+  border-bottom-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.dark .btn-quest-white,
+.theme-dark .btn-quest-white {
+  background-color: #1e2430;
+  border-color: #334155;
+  border-bottom-color: #0f172a;
+  color: #f8fafc;
+}
+
+.quest-card {
+  border-radius: 1.25rem;
+  border-width: 2px;
+  border-bottom-width: 4px;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.quest-card-interactive:hover {
+  transform: translateY(-2px);
+}
+
+.quest-card-interactive:active {
+  transform: translateY(1px);
+}
+
+.hanko-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2.5px solid #e11d48;
+  color: #e11d48;
+  font-family: 'Noto Serif JP', 'Yu Mincho', serif;
+  font-weight: 900;
+  transform: rotate(-10deg);
+}
+
+
