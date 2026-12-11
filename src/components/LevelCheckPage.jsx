@@ -12,13 +12,7 @@ import {
   generateRandom20QuestionTest,
   evaluateLevelCheckResult,
   markQuestionsAsSeen,
-  fetchShuffledKanjiVocabSamples,
 } from '../utils/levelCheckEngine.js';
-import {
-  generateHardExamWithGemini,
-  getSavedGeminiApiKey,
-  saveGeminiApiKey,
-} from '../utils/geminiExamGenerator.js';
 
 const MODE_CARDS = [
   {
@@ -30,7 +24,7 @@ const MODE_CARDS = [
     emoji: '🌸',
     gradient: 'from-emerald-500 to-teal-600',
     border: 'border-emerald-300 dark:border-emerald-500/40',
-    desc: '20 mixed Kanji & Vocabulary exam questions sourced from the N5 Kanji List, N5 Vocabulary List & JLPT/NAT 5Q.',
+    desc: '20 difficult JLPT/NAT-style Kanji & Vocabulary exam questions with rendaku & lookalike traps from N5 lists.',
   },
   {
     id: 'N4',
@@ -41,7 +35,7 @@ const MODE_CARDS = [
     emoji: '🎋',
     gradient: 'from-sky-500 to-blue-600',
     border: 'border-sky-300 dark:border-sky-500/40',
-    desc: '20 mixed Kanji & Vocabulary exam questions sourced from the N4 Kanji List, N4 Vocabulary List & JFT-Basic.',
+    desc: '20 difficult JLPT/NAT/JFT-style Kanji & Vocabulary exam questions with rendaku & lookalike traps from N4 lists.',
   },
   {
     id: 'N3',
@@ -52,7 +46,7 @@ const MODE_CARDS = [
     emoji: '⛩️',
     gradient: 'from-amber-500 to-orange-500',
     border: 'border-amber-300 dark:border-amber-500/40',
-    desc: '20 mixed Kanji & Vocabulary exam questions sourced from the N3 Kanji List, N3 Vocabulary List & NAT 3Q.',
+    desc: '20 difficult JLPT/NAT-style Kanji & Vocabulary exam questions with rendaku & lookalike traps from N3 lists.',
   },
   {
     id: 'N2',
@@ -63,7 +57,7 @@ const MODE_CARDS = [
     emoji: '🏯',
     gradient: 'from-orange-500 to-rose-500',
     border: 'border-orange-300 dark:border-orange-500/40',
-    desc: '20 mixed Kanji & Vocabulary exam questions sourced from the N2 Kanji List, N2 Vocabulary List & NAT 2Q.',
+    desc: '20 difficult JLPT/NAT-style Kanji & Vocabulary exam questions with rendaku & lookalike traps from N2 lists.',
   },
   {
     id: 'N1',
@@ -74,7 +68,7 @@ const MODE_CARDS = [
     emoji: '🗻',
     gradient: 'from-rose-500 to-pink-600',
     border: 'border-rose-300 dark:border-rose-500/40',
-    desc: '20 mixed Kanji & Vocabulary exam questions sourced from the N1 Kanji List, N1 Vocabulary List & NAT 1Q.',
+    desc: '20 difficult JLPT/NAT-style Kanji & Vocabulary exam questions with rendaku & lookalike traps from N1 lists.',
   },
 ];
 
@@ -98,9 +92,7 @@ export default function LevelCheckPage() {
     ['N5', 'N4', 'N3', 'N2', 'N1'].includes(initialLevelParam) ? initialLevelParam : 'N3'
   );
   const [feedbackMode, setFeedbackMode] = useState('Immediate'); // 'Immediate' | 'Exam'
-  const [useAiHardMode, setUseAiHardMode] = useState(false);
-  const [geminiApiKey, setGeminiApiKey] = useState(() => getSavedGeminiApiKey());
-  const [aiNotice, setAiNotice] = useState(null);
+  const [generationError, setGenerationError] = useState(null);
   const [loadingStep, setLoadingStep] = useState(0);
 
   useEffect(() => {
@@ -135,41 +127,23 @@ export default function LevelCheckPage() {
   };
 
   const handleStartAssessment = async (modeToRun = selectedMode) => {
+    setGenerationError(null);
     setSelectedMode(modeToRun);
     setStage('loading');
     setAnswers({});
     setCurrentIndex(0);
     setElapsedSeconds(0);
     setReport(null);
-    setAiNotice(null);
 
     try {
-      let generated = null;
-      if (useAiHardMode && geminiApiKey.trim()) {
-        saveGeminiApiKey(geminiApiKey);
-        try {
-          const { kanjiSamples, vocabSamples } = await fetchShuffledKanjiVocabSamples(modeToRun);
-          generated = await generateHardExamWithGemini({
-            apiKey: geminiApiKey,
-            level: modeToRun,
-            kanjiSamples,
-            vocabSamples,
-          });
-        } catch (aiErr) {
-          console.warn('Gemini AI Hard Mode fallback:', aiErr.message);
-          setAiNotice(`Gemini AI Hard Mode unavailable (${aiErr.message}). Loaded standard ${modeToRun} Kanji & Vocab exam instead.`);
-        }
-      }
-
-      if (!generated) {
-        generated = await generateRandom20QuestionTest(modeToRun);
-      }
-
+      const generated = await generateRandom20QuestionTest(modeToRun);
       markQuestionsAsSeen(generated);
       setQuestions(generated);
       setStage('quiz');
     } catch (err) {
-      console.error('Failed to generate JLPT/NAT/JFT Kanji & Vocab exam check:', err);
+      console.error('Failed to generate JLPT Kanji & Vocab questions:', err);
+      const message = err instanceof Error ? err.message : String(err);
+      setGenerationError(`Could not load the question set. ${message}`);
       setStage('lobby');
     }
   };
@@ -251,19 +225,25 @@ export default function LevelCheckPage() {
     return (
       <div className="min-h-screen bg-background text-foreground pb-12">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+          {generationError && (
+            <div role="alert" className="quest-card bg-rose-50 dark:bg-rose-500/10 border-rose-400 text-rose-900 dark:text-rose-200 px-4 py-3 text-sm font-bold">
+              {generationError}
+            </div>
+          )}
+
           {/* Hero Banner */}
           <div className="rounded-3xl bg-gradient-to-r from-emerald-500 via-teal-600 to-sky-600 p-6 sm:p-8 text-white shadow-md flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
               <ShibaSenseiIllustration className="w-20 h-20 sm:w-24 sm:h-24 shrink-0" mood="excited" />
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/20 text-[11px] font-extrabold uppercase tracking-wider">
-                  <span>🏛️ JLPT · NAT-TEST · JFT-Basic Format</span>
+                  <span>🏛️ JLPT · NAT-TEST · JFT-Basic Hard Trap Exam</span>
                 </div>
                 <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
                   Select Your JLPT Level to Begin
                 </h1>
                 <p className="text-xs sm:text-sm text-white/90 max-w-2xl font-medium leading-relaxed">
-                  Choose <strong>N5, N4, N3, N2, or N1</strong> to launch a 20-question mixed <strong>Kanji &amp; Vocabulary (文字・語彙)</strong> exam built directly from that level’s Kanji List &amp; Vocabulary List.
+                  Choose <strong>N5, N4, N3, N2, or N1</strong> for 20 difficult exam-style <strong>Kanji &amp; Vocabulary (文字・語彙)</strong> questions built directly from that level’s Kanji &amp; Vocab lists — with built-in rendaku, long-vowel, and lookalike Kanji traps. No API key required!
                 </p>
               </div>
             </div>
@@ -297,58 +277,35 @@ export default function LevelCheckPage() {
             ))}
           </div>
 
-          {/* Feedback Mode & Gemini AI Hard Mode Controls */}
-          <div className="quest-card bg-card border-border p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-black text-foreground">Exam &amp; Difficulty Controls</div>
-                <div className="text-[11px] text-muted-foreground font-medium">
-                  Instant Feedback shows a full explanation immediately when you pick an answer.
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {['Immediate', 'Exam'].map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setFeedbackMode(m)}
-                    className={`btn-quest px-3.5 py-2 text-xs ${feedbackMode === m ? 'btn-quest-emerald' : 'btn-quest-white'
-                      }`}
-                  >
-                    {m === 'Immediate' ? '⚡ Instant Explanation' : '📝 Real Exam Mode'}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setUseAiHardMode((prev) => !prev)}
-                  className={`btn-quest px-3.5 py-2 text-xs ${useAiHardMode ? 'btn-quest-coral' : 'btn-quest-white'
-                    }`}
-                >
-                  <span>🔥 AI Hard Mode (Gemini)</span>
-                </button>
-              </div>
-            </div>
-
-            {useAiHardMode && (
-              <div className="pt-3 border-t border-border/70 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <input
-                  type="password"
-                  value={geminiApiKey}
-                  onChange={(e) => {
-                    setGeminiApiKey(e.target.value);
-                    saveGeminiApiKey(e.target.value);
-                  }}
-                  placeholder="Paste your Gemini API key (saved locally in this browser only)…"
-                  className="flex-1 px-3.5 py-2 rounded-xl bg-background border-2 border-border focus:border-orange-500 focus:outline-none text-xs font-mono text-foreground"
-                />
-                <span className="text-[11px] font-bold text-orange-600 dark:text-orange-400 shrink-0">
-                  Generates high-trap JLPT/NAT/JFT distractors + 【誤答の罠】 explanations
+          {/* Feedback Mode & Built-in Hard Trap Engine */}
+          <div className="quest-card bg-card border-border p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-black text-foreground flex flex-wrap items-center gap-2">
+                <span>Exam &amp; Feedback Mode</span>
+                <span className="px-2 py-0.5 rounded-lg bg-orange-500/15 text-orange-700 dark:text-orange-300 text-[10px] font-extrabold">
+                  🔥 Hard Traps Active · Zero API Key Needed
                 </span>
               </div>
-            )}
+              <div className="text-[11px] text-muted-foreground font-medium mt-0.5">
+                Engineers confusing rendaku, long-vowel, lookalike Kanji &amp; same-POS distractors with full 【解説】 explanations.
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {['Immediate', 'Exam'].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setFeedbackMode(m)}
+                  className={`btn-quest px-3.5 py-2 text-xs ${feedbackMode === m ? 'btn-quest-emerald' : 'btn-quest-white'
+                    }`}
+                >
+                  {m === 'Immediate' ? '⚡ Instant Explanation' : '📝 Real Exam Mode'}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* 6 Exam Mode Cards */}
+          {/* JLPT level cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {MODE_CARDS.map((card) => {
               const isSelected = selectedMode === card.id;
@@ -404,12 +361,9 @@ export default function LevelCheckPage() {
 
   // STAGE 2: MOTIVATING CHALLENGE LOADING SCREEN
   if (stage === 'loading') {
-    const isAiActive = useAiHardMode && Boolean(geminiApiKey.trim());
     const challengeSteps = [
       `Shuffling ${selectedMode} Kanji Village & Vocab Market lists…`,
-      isAiActive
-        ? `Gemini AI is engineering high-trap ${selectedMode} distractors (rendaku & lookalike kanji)…`
-        : `Selecting authentic ${selectedMode} JLPT / NAT / JFT exam items…`,
+      `Engineering high-trap ${selectedMode} distractors (rendaku, long vowels & lookalike kanji)…`,
       `Building 問題1–問題4 sections & detailed 【解説】 explanations…`,
       `Locking in your 20-question ${selectedMode} skill challenge — get ready!`,
     ];
@@ -420,7 +374,7 @@ export default function LevelCheckPage() {
         <div className="w-full max-w-lg quest-card bg-card border-emerald-400/60 dark:border-emerald-500/40 p-6 sm:p-8 text-center space-y-5 shadow-xl">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 border-2 border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-extrabold uppercase tracking-wider">
             <span className="inline-block w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-            <span>{isAiActive ? `🔥 AI Hard Mode · JLPT ${selectedMode}` : `⛩️ JLPT ${selectedMode} Challenge`}</span>
+            <span>🔥 Hard Trap Challenge · JLPT {selectedMode}</span>
           </div>
 
           <div className="flex justify-center">
@@ -432,7 +386,7 @@ export default function LevelCheckPage() {
               Testing Your <span className="text-emerald-600 dark:text-emerald-400">{selectedMode}</span> Skills With the Most Difficult Questions!
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground font-semibold">
-              Stay sharp — watch out for confusing readings, lookalike kanji, and subtle collocation traps.
+              Stay sharp — watch out for rendaku traps, long-vowel tricks, and lookalike kanji.
             </p>
           </div>
 
@@ -477,12 +431,6 @@ export default function LevelCheckPage() {
       <div className="min-h-screen bg-background text-foreground pb-12">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-5 space-y-4">
           {/* Top Exam Header */}
-          {aiNotice && (
-            <div className="quest-card bg-amber-50 dark:bg-amber-500/10 border-amber-400 text-amber-900 dark:text-amber-200 px-4 py-2.5 text-xs font-bold">
-              ⚠️ {aiNotice}
-            </div>
-          )}
-
           <div className="quest-card bg-card border-border p-3.5 flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
@@ -510,8 +458,8 @@ export default function LevelCheckPage() {
             </button>
           </div>
 
-          {/* 4 Official Moji-Goi Section Pills */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {/* Mondai 1 and 2 section pills */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {EXAM_SECTIONS.map((sec) => {
               const isCurrentSec = activeSectionKey === sec.key;
               return (
@@ -757,7 +705,7 @@ export default function LevelCheckPage() {
           {/* 4-Section Kanji & Vocab Skill Breakdown */}
           <div className="quest-card bg-card border-border p-5 space-y-4">
             <h2 className="text-base font-black text-foreground">
-              文字・語彙 Section Breakdown (4 Official Exam Parts)
+              漢字読み・表記 Section Breakdown (2 JLPT Mondai)
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {report.categoryBreakdown.map((cat) => (
