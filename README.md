@@ -6,11 +6,11 @@ An interactive **JLPT N5–N1, NAT-TEST, and JFT-Basic** Japanese learning web a
 
 ---
 
-## Gamified Adventure UI Showcase
+## Real Website Screenshots (Light & Dark Gamified Adventure UI)
 
-| Gamified Landing & 10-Second JLPT Quest | Winding JLPT Adventure Map & Daily Quests |
+| Live Daylight Landing & 10-Second JLPT Quest | Live Dark Mode & Interactive Quiz Feedback |
 | :---: | :---: |
-| ![Gamified Landing Page](docs/screenshots/gamified_landing.jpg) | ![Gamified Adventure Map Dashboard](docs/screenshots/gamified_adventure_map.jpg) |
+| ![Live Gamified Landing Page](docs/screenshots/live_landing.png) | ![Live Dark Mode Landing Page](docs/screenshots/live_landing_dark.png) |
 
 ---
 
