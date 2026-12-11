@@ -38,6 +38,8 @@ jobs:
         run: node scripts/verify_speedmaster.cjs
 
       - name: Build project
+        env:
+          VITE_AI_EXAM_WORKER_URL: ${{ vars.VITE_AI_EXAM_WORKER_URL }}
         run: npm run build
 
       - name: Upload Pages artifact

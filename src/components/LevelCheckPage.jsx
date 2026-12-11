@@ -12,6 +12,7 @@ import {
   generateRandom20QuestionTest,
   evaluateLevelCheckResult,
   markQuestionsAsSeen,
+  shuffleArray,
 } from '../utils/levelCheckEngine.js';
 
 const MODE_CARDS = [
@@ -170,6 +171,8 @@ export default function LevelCheckPage() {
   const [loadingStep, setLoadingStep] = useState(0);
   const [savedAiSets, setSavedAiSets] = useState([]);
   const [savedAiSetsStatus, setSavedAiSetsStatus] = useState('loading');
+  const [unsavedGeneratedSet, setUnsavedGeneratedSet] = useState(null);
+  const [aiSetSaveStatus, setAiSetSaveStatus] = useState('idle');
   const [questions, setQuestions] = useState(restoredProgress?.questions || []);
   const [currentIndex, setCurrentIndex] = useState(restoredProgress?.currentIndex || 0);
   const [answers, setAnswers] = useState(restoredProgress?.answers || {});
@@ -313,35 +316,33 @@ export default function LevelCheckPage() {
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  const handleStartAssessment = async (modeToRun = selectedMode) => {
-    if (questionSource === 'ai_generated') {
-      if (savedAiSetsStatus === 'loading') {
-        setGenerationError('Your saved AI sets are still loading. Please try again in a moment.');
-        return;
-      }
-      if (savedAiSetsStatus === 'error') {
-        setGenerationError('Could not load your saved AI sets. Refresh the page or choose Past Exam Questions.');
-        return;
-      }
-
-      const savedSet = savedAiSets.find(
-        (item) => String(item.level).toUpperCase() === modeToRun.toUpperCase()
+  const handleRetrySaveGeneratedSet = async () => {
+    if (!unsavedGeneratedSet) return;
+    setAiSetSaveStatus('saving');
+    try {
+      await setDoc(
+        doc(db, 'users', unsavedGeneratedSet.uid, 'aiLevelCheckSets', unsavedGeneratedSet.record.id),
+        unsavedGeneratedSet.record
       );
-      if (!savedSet) {
-        setGenerationError(
-          `No pre-generated ${modeToRun} AI set is saved to your account yet. Choose a saved set above or switch to Past Exam Questions.`
-        );
-        return;
-      }
-
-      handleOpenSavedAiSet(savedSet);
-      return;
+      setSavedAiSets((previous) => [
+        unsavedGeneratedSet.record,
+        ...previous.filter((item) => item.id !== unsavedGeneratedSet.record.id),
+      ].slice(0, 10));
+      setUnsavedGeneratedSet(null);
+      setAiSetSaveStatus('saved');
+    } catch (error) {
+      console.error('Could not save generated AI question set:', error);
+      setAiSetSaveStatus('error');
     }
+  };
 
+  const handleStartAssessment = async (modeToRun = selectedMode) => {
     clearSavedLevelCheckProgress();
     setHasSavedProgress(false);
     setSavedProgressMeta(null);
     setGenerationError(null);
+    setUnsavedGeneratedSet(null);
+    setAiSetSaveStatus('idle');
     setSelectedMode(modeToRun);
     setStage('loading');
     setAnswers({});
@@ -350,7 +351,88 @@ export default function LevelCheckPage() {
     setReport(null);
 
     try {
-      const generated = await generateRandom20QuestionTest(modeToRun);
+      let generated;
+      if (questionSource === 'ai_generated') {
+        if (!currentUser?.uid || typeof currentUser.getIdToken !== 'function') {
+          throw new Error('Sign in to generate and save an AI question set.');
+        }
+
+        const workerUrl =
+          (import.meta.env.VITE_AI_EXAM_WORKER_URL || '').trim() ||
+          (import.meta.env.DEV ? '/api/generate-level-check' : '');
+        if (!workerUrl) {
+          throw new Error('The AI question service is not configured for this website yet.');
+        }
+
+        const [kanjiSnap, vocabSnap] = await Promise.all([
+          getDocs(query(collection(db, 'JLPT-matome', modeToRun, 'kanjilist'), limit(150))),
+          getDocs(query(collection(db, 'JLPT-matome', modeToRun, 'vocablist'), limit(200))),
+        ]);
+        const kanjiSamples = shuffleArray(
+          kanjiSnap.docs.map((document) => document.data()).filter((item) => item?.kanji)
+        ).slice(0, 20);
+        const vocabSamples = shuffleArray(
+          vocabSnap.docs.map((document) => document.data()).filter((item) => item?.japanese)
+        ).slice(0, 25);
+        if (kanjiSamples.length === 0 || vocabSamples.length === 0) {
+          throw new Error(`Could not load the ${modeToRun} Kanji and vocabulary lists.`);
+        }
+
+        const idToken = await currentUser.getIdToken();
+        const response = await fetch(workerUrl, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ level: modeToRun, kanjiSamples, vocabSamples }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data?.error || `AI question service returned HTTP ${response.status}.`);
+        }
+
+        generated = data?.questions;
+        if (
+          !Array.isArray(generated) ||
+          generated.length !== 20 ||
+          generated.some(
+            (question) =>
+              !Array.isArray(question?.options) ||
+              question.options.length !== 4 ||
+              !Number.isInteger(question.correct) ||
+              question.correct < 1 ||
+              question.correct > 4 ||
+              question.options[question.correct - 1] !== question.correctOption
+          )
+        ) {
+          throw new Error('The AI question service returned an invalid exam. Please try again.');
+        }
+
+        const setRef = doc(collection(db, 'users', currentUser.uid, 'aiLevelCheckSets'));
+        const savedRecord = {
+          id: setRef.id,
+          level: modeToRun,
+          model: data.model || 'unknown',
+          questionCount: generated.length,
+          questions: generated,
+          createdAtIso: new Date().toISOString(),
+        };
+        setUnsavedGeneratedSet({ uid: currentUser.uid, record: savedRecord });
+        setAiSetSaveStatus('saving');
+        try {
+          await setDoc(setRef, savedRecord);
+          setSavedAiSets((previous) => [savedRecord, ...previous].slice(0, 10));
+          setUnsavedGeneratedSet(null);
+          setAiSetSaveStatus('saved');
+        } catch (saveError) {
+          console.error('Could not save generated AI question set:', saveError);
+          setAiSetSaveStatus('error');
+        }
+      } else {
+        generated = await generateRandom20QuestionTest(modeToRun);
+      }
+
       markQuestionsAsSeen(generated);
       setQuestions(generated);
       setStage('quiz');
@@ -489,7 +571,7 @@ export default function LevelCheckPage() {
                   Select Your JLPT Level to Begin
                 </h1>
                 <p className="text-xs sm:text-sm text-white/90 max-w-2xl font-medium leading-relaxed">
-                  Choose <strong>N5, N4, N3, N2, or N1</strong> for 20 difficult exam-style <strong>Kanji &amp; Vocabulary (文字・語彙)</strong> questions built directly from that level’s Kanji &amp; Vocab lists — with built-in rendaku, long-vowel, and lookalike Kanji traps. Previously generated AI sets can be replayed without new API calls.
+                  Choose <strong>N5, N4, N3, N2, or N1</strong> for 20 difficult exam-style <strong>Kanji &amp; Vocabulary (文字・語彙)</strong> questions. Generate a fresh AI set from that level’s lists, save it to your account, and replay it later.
                 </p>
               </div>
             </div>
@@ -499,7 +581,10 @@ export default function LevelCheckPage() {
               onClick={() => handleStartAssessment(selectedMode)}
               className="shrink-0 btn-quest btn-quest-coral px-6 py-3.5 text-sm shadow-md"
             >
-              <span>⚡ Start {selectedMode === 'ALL' ? 'Placement' : selectedMode} Exam</span>
+              <span>
+                ⚡ {questionSource === 'ai_generated' ? 'Generate & Start' : 'Start'}{' '}
+                {selectedMode === 'ALL' ? 'Placement' : selectedMode} Exam
+              </span>
               <span>→</span>
             </button>
           </div>
@@ -528,7 +613,7 @@ export default function LevelCheckPage() {
             <div>
               <div className="text-xs font-black text-foreground">Choose Question Source</div>
               <div className="text-[11px] text-muted-foreground font-medium mt-0.5">
-                Pick authentic Past Exam &amp; List questions or replay an AI set saved to your account. No new AI calls are made here.
+                Choose authentic Past Exam questions or generate a new AI set. Generated sets are saved to your account.
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -550,12 +635,12 @@ export default function LevelCheckPage() {
                 }}
                 className={`btn-quest px-4 py-2 text-xs ${questionSource === 'ai_generated' ? 'btn-quest-coral' : 'btn-quest-white'}`}
               >
-                📚 Saved AI Sets
+                ✨ Generate with Gemini
               </button>
             </div>
           </div>
 
-          {/* Saved User AI Question Sets (Re-playable anytime for $0) */}
+          {/* Saved User AI Question Sets */}
           {savedAiSets.length > 0 && (
             <div className="quest-card bg-card border-border p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -604,10 +689,10 @@ export default function LevelCheckPage() {
               className="quest-card bg-card border-border p-4 text-sm text-muted-foreground"
             >
               {savedAiSetsStatus === 'loading'
-                ? 'Loading your saved AI sets…'
+                ? 'Checking for your previously saved AI sets…'
                 : savedAiSetsStatus === 'error'
-                  ? 'Could not load saved AI sets. Refresh the page or choose Past Exam Questions.'
-                  : 'No pre-generated AI sets are saved to this account yet. This free mode only replays saved sets; choose Past Exam Questions to start a quiz now.'}
+                  ? 'Could not load previous AI sets. You can still generate a new exam; saved sets will appear when loading succeeds.'
+                  : 'No saved AI sets yet. Starting an AI exam generates a fresh 20-question set and saves it to your account.'}
             </div>
           )}
 
@@ -653,7 +738,9 @@ export default function LevelCheckPage() {
                     className={`w-full btn-quest py-2.5 text-xs ${isSelected ? 'btn-quest-emerald' : 'btn-quest-white'
                       }`}
                   >
-                    <span>Start 20-Question Check</span>
+                    <span>
+                      {questionSource === 'ai_generated' ? 'Generate 20 AI Questions' : 'Start 20-Question Check'}
+                    </span>
                     <span>→</span>
                   </button>
                 </div>
@@ -766,6 +853,28 @@ export default function LevelCheckPage() {
               Finish ({answeredCount}/{questions.length})
             </button>
           </div>
+
+          {unsavedGeneratedSet && (
+            <div
+              role={aiSetSaveStatus === 'error' ? 'alert' : 'status'}
+              aria-live="polite"
+              className="quest-card bg-amber-50 dark:bg-amber-500/10 border-amber-400 text-amber-950 dark:text-amber-100 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+            >
+              <p className="text-sm font-semibold">
+                {aiSetSaveStatus === 'saving'
+                  ? 'Saving this AI set to your account…'
+                  : 'Your quiz is ready, but this AI set could not be saved to your account. Keep this page open and retry saving before you leave.'}
+              </p>
+              <button
+                type="button"
+                onClick={handleRetrySaveGeneratedSet}
+                disabled={aiSetSaveStatus === 'saving'}
+                className="btn-quest btn-quest-white px-4 py-2 text-xs"
+              >
+                {aiSetSaveStatus === 'saving' ? 'Saving…' : 'Retry saving'}
+              </button>
+            </div>
+          )}
 
           {/* Mondai 1 and 2 section pills */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

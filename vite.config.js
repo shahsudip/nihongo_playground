@@ -2,7 +2,7 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import aiExamWorker from './cloudflare-worker/worker.js'
 
-function localAiExamMiddleware(geminiApiKey) {
+function localAiExamMiddleware(geminiApiKey, firebaseProjectId) {
   return {
     name: 'local-ai-exam-proxy',
     configureServer(server) {
@@ -26,12 +26,14 @@ function localAiExamMiddleware(geminiApiKey) {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
+              Authorization: req.headers.authorization || '',
               Origin: req.headers.origin || 'http://localhost:5173',
             },
             body: rawBody,
           })
           const workerRes = await aiExamWorker.fetch(workerReq, {
             GEMINI_API_KEY: geminiApiKey || process.env.GEMINI_API_KEY || '',
+            FIREBASE_PROJECT_ID: firebaseProjectId,
           })
           res.statusCode = workerRes.status
           res.setHeader('Content-Type', 'application/json')
@@ -50,7 +52,10 @@ function localAiExamMiddleware(geminiApiKey) {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
-    plugins: [react(), localAiExamMiddleware(env.GEMINI_API_KEY)],
+    plugins: [
+      react(),
+      localAiExamMiddleware(env.GEMINI_API_KEY, env.FIREBASE_PROJECT_ID || 'study-planner-40bc8'),
+    ],
     base: '/nihongo_playground/', // must match your repo name
     build: {
       rollupOptions: {
