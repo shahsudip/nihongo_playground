@@ -1,71 +1,164 @@
-# Nihongo Playground ⛩️ — Gamified JLPT Adventure Platform
+<div align="center">
 
-An interactive **JLPT N5–N1, NAT-TEST, and JFT-Basic** Japanese learning web application featuring a **Gamified Adventure UI** (chunky 3D tactile buttons, winding island study maps, Shiba Sensei mascot, Hanko `済` stamps, and full light/dark mode parity), 68+ official past exams, digitized Japanese textbooks, Anki `.apkg` browser playback, FSRS-5 spaced repetition, and an optional **Gemini AI Hard Mode** Kanji & Vocabulary exam generator.
+<img src="src/assets/logo_transparent.png" alt="Nihongo Playground Logo" width="88" height="88" />
 
-> **Live Website**: [https://shahsudip.github.io/nihongo_playground/](https://shahsudip.github.io/nihongo_playground/)
+# Nihongo Playground ⛩️
 
----
+### **The Gamified JLPT N5–N1, NAT-TEST & JFT-Basic Japanese Adventure Platform**
 
-## Real Website Screenshots (Light & Dark Gamified Adventure UI)
+*Conquer 68+ official past exams, digitized Japanese textbooks, FSRS-5 spaced repetition, in-browser Anki `.apkg` decks, and animated KanjiVG stroke orders — all inside one joyful, zero-paywall web app.*
 
-| Live Daylight Landing & 10-Second JLPT Quest | Live Dark Mode & Interactive Quiz Feedback |
-| :---: | :---: |
-| ![Live Gamified Landing Page](docs/screenshots/live_landing.png) | ![Live Dark Mode Landing Page](docs/screenshots/live_landing_dark.png) |
+<p>
+  <a href="https://shahsudip.github.io/nihongo_playground/"><img src="https://img.shields.io/badge/Live%20App-Launch%20Now-10b981?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live App" /></a>
+  <a href="https://github.com/shahsudip/nihongo_playground/stargazers"><img src="https://img.shields.io/github/stars/shahsudip/nihongo_playground?style=for-the-badge&color=f59e0b" alt="GitHub Stars" /></a>
+  <a href="https://github.com/shahsudip/nihongo_playground/network/members"><img src="https://img.shields.io/github/forks/shahsudip/nihongo_playground?style=for-the-badge&color=38bdf8" alt="GitHub Forks" /></a>
+</p>
 
----
+<p>
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
+  <img src="https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 7" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/FSRS--5-Spaced_Repetition-10B981?style=flat-square" alt="FSRS-5" />
+  <img src="https://img.shields.io/badge/Firebase-Auth_%26_Firestore-FFCA28?style=flat-square&logo=firebase&logoColor=black" alt="Firebase" />
+  <img src="https://img.shields.io/badge/JLPT-N5_to_N1-EF4444?style=flat-square" alt="JLPT N5 to N1" />
+</p>
 
-## Key Features
+**[Live Website](https://shahsudip.github.io/nihongo_playground/)** · **[Screenshots](#-live-screenshots)** · **[Features](#-what-makes-nihongo-playground-different)** · **[Architecture](#-architecture)** · **[Quick Start](#-quick-start)**
 
-### 🗺️ Gamified Adventure Study System
-* **Global Icon Rail & World Switcher**: Persistent desktop icon rail (`Levels`, `SRS Review`, `Books`, `Anki Decks`, `Level Check`, `Profile`), live JLPT countdown pill, one-click `N5`–`N1` world switcher, and thumb-friendly mobile bottom tab bar.
-* **5 JLPT Adventure Islands**: `N5 Sakura Village`, `N4 Bamboo Valley`, `N3 Kyoto Bridge`, `N2 Tokyo Citadel`, and `N1 Mt. Fuji Summit` — each rendered as a winding landmark trail (`Kanji Village → Vocab Market → Grammar Bridge → Practice Arena → Past Exam Shrine`) alongside a sticky **Shiba Sensei & Daily Quests** panel.
-* **Kanji Village, Vocab Market & Grammar Bridge**: Dark-mode-safe tactile cards with live search, **Hide Meanings / Hide English** self-test blur toggles, animated stroke-order replay, Japanese Web Speech audio pronunciation, and keyboard `← / →` detail flipping.
-
-### 🏛️ Level-Based JLPT / NAT / JFT Kanji & Vocabulary Check (`/check-level`)
-* **Strict Moji-Goi Exam Structure**: Select `N5`, `N4`, `N3`, `N2`, or `N1` to launch a **20-question mixed Kanji & Vocabulary exam** structured into the 4 official JLPT / NAT-TEST / JFT-Basic sections:
-  * **Q1–Q5**: `問題1 漢字読み` (Kanji Reading)
-  * **Q6–Q10**: `問題2 表記` (Kanji Orthography)
-  * **Q11–Q15**: `問題3 文脈規定` (Context Vocabulary)
-  * **Q16–Q20**: `問題4 言い換え・用法` (Paraphrase & Usage)
-* **Sourced from Your Kanji & Vocab Lists**: Pulls directly from the selected level's Kanji List and Vocabulary List plus official past-exam Moji-Goi banks — with instant bilingual explanations on every answer.
-* **🔥 Optional Gemini AI Hard Mode**: Paste your own Gemini API key locally in the browser (`localStorage` only, never committed to source control) to author difficult, high-trap Kanji & Vocabulary questions (rendaku/dakuten traps, lookalike kanji, collocation traps) with `【正解】` + `【誤答の罠】` explanations.
-
-### 📚 Digitized Textbooks, Past Exams & Spaced Repetition
-* **Japanese Book Library (`/books`)**: Shin Kanzen Master, Speed Master, Sou Matome, Zenkamoku N1/N2/N3, Shin Nihongo 500 Mon, Power Drill, Chokuzen Taisaku, and Tango with chapter progress bars and Hanko `済` completion stamps.
-* **Official Past Exam Shrine (`/levels/:level/past-questions`)**: 68+ official JLPT past papers (2010–2025) with year filters, 180-point scaled scoring, and pass/retry tracking.
-* **FSRS-5 Spaced Repetition & In-Browser Anki `.apkg` Viewer**: Study built-in Core decks or drop any custom `.apkg` file directly in the browser.
+</div>
 
 ---
 
-## Tech Stack
+## 📸 Live Screenshots
 
-* **Frontend**: React 19, Vite 7, Tailwind CSS 3, React Router 7
-* **Spaced Repetition & Decks**: `ts-fsrs` (FSRS-5), `sql.js`, `jszip` (in-browser `.apkg` reader)
-* **Backend & Auth**: Firebase (Authentication + Cloud Firestore)
-* **Optional AI Exam Authoring**: Google Gemini API (`gemini-2.5-flash` structured JSON output, client-side BYOK)
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Daylight Gamified Landing &amp; Playable 10-Sec JLPT Quest</strong><br/><br/>
+      <img src="docs/screenshots/live_landing.png" alt="Nihongo Playground Daylight Gamified UI" />
+    </td>
+    <td align="center" width="50%">
+      <strong>Dark Mode &amp; Instant XP Feedback</strong><br/><br/>
+      <img src="docs/screenshots/live_landing_dark.png" alt="Nihongo Playground Dark Mode UI" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <strong>Interactive 2D Japanese Island Adventure Map (<code>/levels/n3</code>)</strong><br/><br/>
+      <img src="public/images/adventure_map_bg.jpg" alt="Interactive Japanese Island Adventure Map" width="72%" />
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Getting Started
+## ✨ What Makes Nihongo Playground Different?
+
+Most Japanese study apps split your workflow across 5 separate subscriptions — one for Kanji, one for Anki, one for past papers, and physical books for reading. **Nihongo Playground unifies the entire JLPT journey into a single fast, gamified workspace:**
+
+| Pillar | What's Inside |
+| :--- | :--- |
+| **🗺️ Gamified Adventure Islands** | 5 dedicated worlds (**N5 Sakura Village → N4 Bamboo Valley → N3 Kyoto Bridge → N2 Tokyo Citadel → N1 Mt. Fuji Summit**) with an interactive 2D island map, daily quests, Shiba Sensei mascot, and Hanko `済` stamps. |
+| **🏛️ 68+ Official Past Exams (2010–2025)** | Real JLPT past exam sessions across N5–N1 with authentic **180-point scaled scoring**, section pass minimums (`≥ 19/60`), year filters, and full bilingual Kaisetsu explanations. |
+| **📚 15+ Digitized Textbooks & Sprints** | **Shin Kanzen Master** (Reading & Listening), **Speed Master**, **Sou Matome**, **Zenkamoku N1/N2/N3**, **Shin Nihongo 500 Mon**, **Power Drill**, **Chokuzen Taisaku**, and **Tango 2000–3000** with authentic stationery, flyer, and audio layouts. |
+| **✍️ Universal KanjiVG Stroke Order (N5–N1)** | Automatic stroke-by-stroke Kanji animation right inside the top hero card across **all 5 levels**, paired with live search, **Hide Meanings** self-test blur mode, and Web Speech Japanese pronunciation. |
+| **🎯 JLPT / NAT / JFT Kanji & Vocab Check** | Level-based **20-question 文字・語彙 exam** (`問題1 漢字読み`, `問題2 表記`, `問題3 文脈規定`, `問題4 言い換え・用法`) built directly from your level's Kanji & Vocab lists — plus an optional **🔥 Gemini AI Hard Mode** (BYOK) for high-trap distractors & `【誤答の罠】` explanations. |
+| **⚡ FSRS-5 & In-Browser Anki `.apkg`** | Powered by `ts-fsrs` (FSRS-5) + `sql.js` WebAssembly so you can study Core decks or drop **any custom `.apkg` Anki deck** directly in your browser without installing desktop software. |
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    U[Learner Browser] --> UI[React 19 + Vite 7 + Tailwind CSS]
+    UI --> MAP[Gamified Adventure Shell & 2D Island Map]
+    UI --> EXAM[JLPT / NAT / JFT Exam Engine & Past Papers]
+    UI --> SRS[FSRS-5 Scheduler + sql.js .apkg Reader]
+    UI --> KANJI[KanjiVG Auto-Stroke Animator + Web Speech]
+    UI --> FB[(Firebase Auth & Cloud Firestore)]
+    UI -. Optional BYOK .-> AI[Gemini 2.5 Flash Hard-Mode Generator]
+```
+
+### Project Structure
+
+```text
+nihongo_playground/
+├── docs/screenshots/          # Real live website screenshots (light & dark)
+├── public/
+│   ├── data/                  # 68+ JLPT past exams, mock tests & audio assets
+│   └── images/                # Illustrated Adventure Map & digitized book scans
+├── scripts/                   # Automated data & ruby-tag integrity verifiers
+└── src/
+    ├── components/            # Gamified Shell, Landing, Island Map, Lists, Exam Runners, Book Viewers
+    │   └── ui/                # AdventureArtwork, JapaneseAdventureMap, KanjiStrokeAnimator, SafeHtml
+    ├── data/                  # Digitized textbook JSONs & curated NAT/JFT/JLPT banks
+    └── utils/                 # FSRS-5 engine, Level Check engine, Gemini Hard Mode, Markdown formatter
+```
+
+---
+
+## 🚀 Quick Start
 
 ### Prerequisites
-* [Node.js](https://nodejs.org/) (v18+) and `npm`
+* **Node.js** `v18+` and **npm**
 
-### Installation & Local Development
+### 1. Clone & Install
 
 ```bash
 git clone https://github.com/shahsudip/nihongo_playground.git
 cd nihongo_playground
 npm install
+```
+
+### 2. Run Locally
+
+```bash
 npm run dev
 ```
 
-### Build & Lint Verification
+Open `http://localhost:5173/nihongo_playground/` in your browser.
+
+### 3. Production Build & Data Integrity Checks
 
 ```bash
 npm run lint
+npm run verify:shinkanzen
+npm run verify:speedmaster
 npm run build
 ```
 
-### Firebase Configuration
-Configure your Firebase project credentials in `src/firebaseConfig.js` (Google Authentication + Cloud Firestore). Never commit private API keys or service-account credentials to git.
+> [!NOTE]
+> **Firebase & Optional Gemini API Key**:
+> - Configure your Firebase project (Google Auth + Cloud Firestore) in `src/firebaseConfig.js`.
+> - **Gemini AI Hard Mode** in `/check-level` is 100% optional and client-side (BYOK — stored only in your browser's `localStorage`, never committed to git).
+
+---
+
+## 🗺️ Roadmap
+
+- [x] Gamified Adventure UI (Left Icon Rail, Pastel Sky Shell, 2D Island Map, Light/Dark Parity)
+- [x] Universal KanjiVG Auto-Stroke Animation across N5–N1
+- [x] Level-Based JLPT / NAT / JFT Kanji & Vocabulary Exam Check + Optional Gemini AI Hard Mode
+- [x] 68+ Official JLPT Past Exams & 15+ Digitized Textbooks with Automated CI Audits
+- [ ] Gamified Exam & Reading Split-Pane Runner (50/50 passage + question view)
+- [ ] Multiplayer Kanji Clash Card Battle Mode
+
+---
+
+## 🤝 Contributing & Support
+
+Contributions, bug reports, and JLPT dataset improvements are always welcome!
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feat/amazing-feature`)
+3. Run `npm run lint` and `npm run build`
+4. Open a Pull Request
+
+<div align="center">
+
+### ⭐ If Nihongo Playground helps you pass the JLPT, please give it a **Star**!
+
+It helps other Japanese learners discover the project and keeps development going. 🇯🇵✨
+
+</div>
