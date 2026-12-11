@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { db } from '../firebaseConfig.js';
+import { db, functions } from '../firebaseConfig.js';
 import { doc, setDoc } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
 import { ExitConfirmModal } from './ui/ExitConfirmModal.jsx';
 import SafeHtml from './ui/SafeHtml.jsx';
 import { ShibaSenseiIllustration } from './ui/AdventureArtwork.jsx';
@@ -91,7 +92,7 @@ export default function LevelCheckPage() {
   const [selectedMode, setSelectedMode] = useState(
     ['N5', 'N4', 'N3', 'N2', 'N1'].includes(initialLevelParam) ? initialLevelParam : 'N3'
   );
-  const [feedbackMode, setFeedbackMode] = useState('Immediate'); // 'Immediate' | 'Exam'
+  const [questionSource, setQuestionSource] = useState('past_exam'); // 'past_exam' | 'ai_generated'
   const [generationError, setGenerationError] = useState(null);
   const [loadingStep, setLoadingStep] = useState(0);
 
@@ -136,7 +137,17 @@ export default function LevelCheckPage() {
     setReport(null);
 
     try {
-      const generated = await generateRandom20QuestionTest(modeToRun);
+      let generated;
+      if (questionSource === 'ai_generated') {
+        const callGenerate = httpsCallable(functions, 'generateLevelCheckExam');
+        const res = await callGenerate({ level: modeToRun });
+        generated = res?.data?.questions || [];
+        if (generated.length === 0) {
+          throw new Error('No questions returned from AI generator.');
+        }
+      } else {
+        generated = await generateRandom20QuestionTest(modeToRun);
+      }
       markQuestionsAsSeen(generated);
       setQuestions(generated);
       setStage('quiz');
@@ -155,13 +166,13 @@ export default function LevelCheckPage() {
   const handleSelectOption = useCallback(
     (choiceValue) => {
       if (!currentQ) return;
-      if (feedbackMode === 'Immediate' && answers[currentQ.id] !== undefined) return;
+      if (answers[currentQ.id] !== undefined) return;
       setAnswers((prev) => ({
         ...prev,
         [currentQ.id]: choiceValue,
       }));
     },
-    [currentQ, feedbackMode, answers]
+    [currentQ, answers]
   );
 
   // Keyboard shortcuts 1-4 and Left/Right arrows during active quiz
@@ -277,31 +288,29 @@ export default function LevelCheckPage() {
             ))}
           </div>
 
-          {/* Feedback Mode & Built-in Hard Trap Engine */}
+          {/* Question Source Selector: Past Exam Questions vs AI Generated */}
           <div className="quest-card bg-card border-border p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-black text-foreground flex flex-wrap items-center gap-2">
-                <span>Exam &amp; Feedback Mode</span>
-                <span className="px-2 py-0.5 rounded-lg bg-orange-500/15 text-orange-700 dark:text-orange-300 text-[10px] font-extrabold">
-                  🔥 Hard Traps Active · Zero API Key Needed
-                </span>
-              </div>
+              <div className="text-xs font-black text-foreground">Choose Question Source</div>
               <div className="text-[11px] text-muted-foreground font-medium mt-0.5">
-                Engineers confusing rendaku, long-vowel, lookalike Kanji &amp; same-POS distractors with full 【解説】 explanations.
+                Pick authentic Past Exam &amp; List questions or fresh AI-generated difficult traps. Explanations appear automatically on every answer.
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {['Immediate', 'Exam'].map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setFeedbackMode(m)}
-                  className={`btn-quest px-3.5 py-2 text-xs ${feedbackMode === m ? 'btn-quest-emerald' : 'btn-quest-white'
-                    }`}
-                >
-                  {m === 'Immediate' ? '⚡ Instant Explanation' : '📝 Real Exam Mode'}
-                </button>
-              ))}
+              <button
+                type="button"
+                onClick={() => setQuestionSource('past_exam')}
+                className={`btn-quest px-4 py-2 text-xs ${questionSource === 'past_exam' ? 'btn-quest-emerald' : 'btn-quest-white'}`}
+              >
+                🏛️ Past Exam Questions
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuestionSource('ai_generated')}
+                className={`btn-quest px-4 py-2 text-xs ${questionSource === 'ai_generated' ? 'btn-quest-coral' : 'btn-quest-white'}`}
+              >
+                ✨ AI Generated (Gemini)
+              </button>
             </div>
           </div>
 
@@ -361,9 +370,12 @@ export default function LevelCheckPage() {
 
   // STAGE 2: MOTIVATING CHALLENGE LOADING SCREEN
   if (stage === 'loading') {
+    const isAi = questionSource === 'ai_generated';
     const challengeSteps = [
       `Shuffling ${selectedMode} Kanji Village & Vocab Market lists…`,
-      `Engineering high-trap ${selectedMode} distractors (rendaku, long vowels & lookalike kanji)…`,
+      isAi
+        ? `Gemini AI is crafting difficult ${selectedMode} JLPT/NAT/JFT traps (rendaku & lookalike kanji)…`
+        : `Loading authentic ${selectedMode} Past Exam & Kanji/Vocab questions…`,
       `Building 問題1–問題4 sections & detailed 【解説】 explanations…`,
       `Locking in your 20-question ${selectedMode} skill challenge — get ready!`,
     ];
@@ -374,7 +386,7 @@ export default function LevelCheckPage() {
         <div className="w-full max-w-lg quest-card bg-card border-emerald-400/60 dark:border-emerald-500/40 p-6 sm:p-8 text-center space-y-5 shadow-xl">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 border-2 border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-extrabold uppercase tracking-wider">
             <span className="inline-block w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-            <span>🔥 Hard Trap Challenge · JLPT {selectedMode}</span>
+            <span>{isAi ? `✨ AI Challenge · JLPT ${selectedMode}` : `🏛️ Past Exam Challenge · JLPT ${selectedMode}`}</span>
           </div>
 
           <div className="flex justify-center">
@@ -512,7 +524,7 @@ export default function LevelCheckPage() {
               {currentQ.options.map((opt, idx) => {
                 const optionNumber = idx + 1;
                 const isSelected = userChoice === optionNumber;
-                const showResult = feedbackMode === 'Immediate' && isAnswered;
+                const showResult = isAnswered;
 
                 let cls =
                   'bg-background border-border border-b-slate-300 dark:border-b-slate-950 text-foreground hover:border-emerald-400';
@@ -545,8 +557,8 @@ export default function LevelCheckPage() {
               })}
             </div>
 
-            {/* Immediate Feedback Explanation */}
-            {feedbackMode === 'Immediate' && isAnswered && (
+            {/* Explanation Card */}
+            {isAnswered && (
               <div
                 className={`p-4 rounded-2xl border-2 space-y-1.5 text-sm ${isCorrect
                   ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-400 text-emerald-950 dark:text-emerald-100'
@@ -605,14 +617,10 @@ export default function LevelCheckPage() {
                 if (isCurr) {
                   pillCls = 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white';
                 } else if (ans !== undefined) {
-                  if (feedbackMode === 'Immediate') {
-                    pillCls =
-                      ans === q.correct
-                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-rose-500/20 border-rose-500 text-rose-700 dark:text-rose-300';
-                  } else {
-                    pillCls = 'bg-sky-500/20 border-sky-500 text-sky-700 dark:text-sky-300';
-                  }
+                  pillCls =
+                    ans === q.correct
+                      ? 'bg-emerald-500/20 border-emerald-500 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-rose-500/20 border-rose-500 text-rose-700 dark:text-rose-300';
                 }
                 return (
                   <button
