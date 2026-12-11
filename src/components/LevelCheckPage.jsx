@@ -122,6 +122,36 @@ export default function LevelCheckPage() {
     };
   }, [currentUser?.uid, stage]);
 
+  const repairSavedQuestion = (q) => {
+    if (!q || !Array.isArray(q.options) || q.options.length !== 4) return q;
+    // 1. If correctOption string was stored, derive 1-based index deterministically
+    if (q.correctOption) {
+      const idx = q.options.findIndex((o) => String(o).trim() === String(q.correctOption).trim());
+      if (idx !== -1) return { ...q, correct: idx + 1 };
+    }
+    // 2. For older saved sets generated before the 0-index fix, match the 【正解】 line in explanation
+    const exp = String(q.explanation || '');
+    const headerLine = exp.split(/<br\s*\/?>|\n/i)[0].replace(/<[^>]+>/g, '');
+    if (headerLine.includes('正解')) {
+      let bestIdx = -1;
+      let bestLen = 0;
+      q.options.forEach((opt, idx) => {
+        const clean = String(opt || '').trim();
+        if (clean && headerLine.includes(clean) && clean.length > bestLen) {
+          bestIdx = idx;
+          bestLen = clean.length;
+        }
+      });
+      if (bestIdx !== -1) return { ...q, correct: bestIdx + 1 };
+      const numMatch = headerLine.match(/[1-4１-４]/);
+      if (numMatch) {
+        const digit = Number(numMatch[0].replace(/[１-４]/g, (c) => String(c.charCodeAt(0) - 0xfee0)));
+        if (digit >= 1 && digit <= 4) return { ...q, correct: digit };
+      }
+    }
+    return q;
+  };
+
   const handleOpenSavedAiSet = (savedSet) => {
     if (!savedSet?.questions?.length) return;
     setGenerationError(null);
@@ -130,7 +160,7 @@ export default function LevelCheckPage() {
     setCurrentIndex(0);
     setElapsedSeconds(0);
     setReport(null);
-    setQuestions(savedSet.questions);
+    setQuestions(savedSet.questions.map(repairSavedQuestion));
     setStage('quiz');
   };
 
