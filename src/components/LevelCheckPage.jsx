@@ -177,7 +177,9 @@ export default function LevelCheckPage() {
     try {
       let generated;
       if (questionSource === 'ai_generated') {
-        const workerUrl = (import.meta.env.VITE_AI_EXAM_WORKER_URL || '').trim();
+        const workerUrl =
+          (import.meta.env.VITE_AI_EXAM_WORKER_URL || '').trim() ||
+          (import.meta.env.DEV ? '/api/generate-level-check' : '');
         if (workerUrl) {
           // Sample shuffled level-specific Kanji & Vocab from Firestore on demand
           const [kanjiSnap, vocabSnap] = await Promise.all([
