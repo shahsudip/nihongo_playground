@@ -178,11 +178,68 @@ export default function LevelCheckPage() {
     try {
       let generated;
       if (questionSource === 'ai_generated') {
-        const callGenerate = httpsCallable(functions, 'generateLevelCheckExam');
-        const res = await callGenerate({ level: modeToRun });
-        generated = res?.data?.questions || [];
-        if (generated.length === 0) {
-          throw new Error('No questions returned from AI generator.');
+        const workerUrl = (import.meta.env.VITE_AI_EXAM_WORKER_URL || '').trim();
+        if (workerUrl) {
+          // Sample shuffled level-specific Kanji & Vocab from Firestore on demand
+          const [kanjiSnap, vocabSnap] = await Promise.all([
+            getDocs(query(collection(db, 'JLPT-matome', modeToRun, 'kanjilist'), limit(150))),
+            getDocs(query(collection(db, 'JLPT-matome', modeToRun, 'vocablist'), limit(200))),
+          ]);
+          const shuffleArr = (arr) => {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i -= 1) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+          };
+          const kanjiSamples = shuffleArr(
+            kanjiSnap.docs.map((d) => d.data()).filter((k) => k?.kanji)
+          ).slice(0, 20);
+          const vocabSamples = shuffleArr(
+            vocabSnap.docs.map((d) => d.data()).filter((v) => v?.japanese)
+          ).slice(0, 25);
+
+          const res = await fetch(workerUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ level: modeToRun, kanjiSamples, vocabSamples }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data?.error || `AI service returned HTTP ${res.status}`);
+          }
+          generated = data?.questions || [];
+          if (generated.length === 0) {
+            throw new Error('No questions returned from AI generator.');
+          }
+
+          // Save generated 20-question set per user in Firestore for $0 replay anytime
+          if (currentUser?.uid) {
+            const now = Date.now();
+            const setId = `ai-${modeToRun.toLowerCase()}-${now}`;
+            const savedRecord = {
+              id: setId,
+              level: modeToRun,
+              model: data?.model || 'gemini-3.5-flash-lite',
+              questionCount: generated.length,
+              questions: generated,
+              createdAtIso: new Date(now).toISOString(),
+            };
+            try {
+              await setDoc(doc(db, 'users', currentUser.uid, 'aiLevelCheckSets', setId), savedRecord);
+              setSavedAiSets((prev) => [savedRecord, ...prev.slice(0, 9)]);
+            } catch (saveErr) {
+              console.warn('Could not save AI question set to user profile:', saveErr?.message);
+            }
+          }
+        } else {
+          const callGenerate = httpsCallable(functions, 'generateLevelCheckExam');
+          const res = await callGenerate({ level: modeToRun });
+          generated = res?.data?.questions || [];
+          if (generated.length === 0) {
+            throw new Error('No questions returned from AI generator.');
+          }
         }
       } else {
         generated = await generateRandom20QuestionTest(modeToRun);
