@@ -17,6 +17,7 @@ import PassN3Within20DaysChapterList from './PassN3Within20DaysChapterList.jsx';
 import { STATIC_BOOKS } from '../data/static_books_catalog.js';
 import { isRuntimeBookId, loadRuntimeBook } from '../dataSources/runtimeBookDataSource.js';
 import { mergeHistoryMaps, selectPreferredAttempt } from '../utils/bookProgress.js';
+import GamifiedBookCover from './ui/GamifiedBookCover.jsx';
 import '../assets/shin500_drill.css';
 import '../assets/first_time_n3_350_kanji.css';
 import '../assets/pass_n3_within_20_days.css';
@@ -260,26 +261,31 @@ const BookChapterListPage = () => {
 
       {/* Clean Header */}
       <div className={`book-detail-header pt-2 ${isFirstTimeN3Kanji ? 'ft350-book-header' : ''} ${isPassN3Within20Days ? 'pass20-book-header' : ''}`}>
-        <div className="book-detail-info">
-          <span className="book-detail-level">{book.level}</span>
-          <h1 className="book-detail-title">{book.title}</h1>
-          <p className="book-detail-desc">{book.description}</p>
-          <div className="book-detail-meta">
-            {isFirstTimeN3Kanji ? (
-              <span>7 Chapters &bull; 28 Sections &bull; 280 Questions</span>
-            ) : isPassN3Within20Days ? (
-              <span>20 Days &bull; 8 Question Types &bull; 1,160 Questions</span>
-            ) : isPowerDrill ? (
-              <span>
-                {chapters.filter(c => c.id.startsWith('vocab') || c.id.startsWith('training')).length} Vocab Drills &amp; {chapters.filter(c => c.id.startsWith('grammar')).length} Grammar Drills
-              </span>
-            ) : isShin500 ? (
-              <span>
-                500 Questions &bull; {chapters.length || book.totalChapters || 105} Daily Drills
-              </span>
-            ) : (
-              <span>{book.totalChapters || chapters.length || 0} Lessons</span>
-            )}
+        <div className="book-detail-header-inner">
+          <div className="book-detail-cover">
+            <GamifiedBookCover book={book} className="w-full h-full" />
+          </div>
+          <div className="book-detail-info">
+            <span className="book-detail-level">{book.level}</span>
+            <h1 className="book-detail-title">{book.title}</h1>
+            <p className="book-detail-desc">{book.description}</p>
+            <div className="book-detail-meta">
+              {isFirstTimeN3Kanji ? (
+                <span>7 Chapters &bull; 28 Sections &bull; 280 Questions</span>
+              ) : isPassN3Within20Days ? (
+                <span>20 Days &bull; 8 Question Types &bull; 1,160 Questions</span>
+              ) : isPowerDrill ? (
+                <span>
+                  {chapters.filter(c => c.id.startsWith('vocab') || c.id.startsWith('training')).length} Vocab Drills &amp; {chapters.filter(c => c.id.startsWith('grammar')).length} Grammar Drills
+                </span>
+              ) : isShin500 ? (
+                <span>
+                  500 Questions &bull; {chapters.length || book.totalChapters || 105} Daily Drills
+                </span>
+              ) : (
+                <span>{book.totalChapters || chapters.length || 0} Lessons</span>
+              )}
+            </div>
           </div>
         </div>
       </div>

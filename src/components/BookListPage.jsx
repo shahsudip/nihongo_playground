@@ -14,18 +14,7 @@ import {
 import { STATIC_BOOKS } from '../data/static_books_catalog.js';
 import { readAttempts as readN2Attempts, storageKeyFor as n2StorageKeyFor } from '../utils/chokuzenN2Data.js';
 import { ShibaSenseiIllustration } from './ui/AdventureArtwork.jsx';
-
-import coverN1 from '../assets/shin_cover_n1.jpg';
-import coverN2 from '../assets/shin_cover_n2.jpg';
-import coverN3 from '../assets/shin_cover_n3.jpg';
-import coverN4N5 from '../assets/shin_cover_n4n5.jpg';
-
-import powerDrillN1 from '../assets/power_drill_n1_cover.jpg';
-import powerDrillN2 from '../assets/power_drill_n2_cover.jpg';
-import powerDrillN3 from '../assets/power_drill_n3_cover.jpg';
-import tangoN1Cover from '../assets/tango_n1_cover.jpg';
-import tangoN2Cover from '../assets/tango_n2_cover.jpg';
-import tangoN3Cover from '../assets/tango_n3_cover.jpg';
+import GamifiedBookCover from './ui/GamifiedBookCover.jsx';
 
 const N3_PRACTICE_BOOK_ID = 'jlpt-n3-practice-sets';
 const N2_PRACTICE_BOOK_ID = 'jlpt-n2-practice-sets';
@@ -290,13 +279,6 @@ const BookListPage = () => {
   const [history, setHistory] = useState(() => loadLocalHistory(currentUser));
   const [activeLevel, setActiveLevel] = useState('All');
 
-  const gradients = [
-    'linear-gradient(135deg, #059669 0%, #10b981 100%)',
-    'linear-gradient(135deg, #0d9488 0%, #14b8a6 100%)',
-    'linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)',
-    'linear-gradient(135deg, #4f46e5 0%, #818cf8 100%)',
-  ];
-
   useEffect(() => {
     setHistory(loadLocalHistory(currentUser));
 
@@ -371,28 +353,6 @@ const BookListPage = () => {
 
   if (loading) return <LoadingSpinner />;
 
-  const bookCovers = {
-    'shin-nihongo-500-n1': coverN1,
-    'shin-nihongo-500-n2': coverN2,
-    'shin-nihongo-500-n3': coverN3,
-    'shin-nihongo-500-n4-n5': coverN4N5,
-    'nihongo-power-drill-n1': powerDrillN1,
-    'nihongo-power-drill-n2': powerDrillN2,
-    'nihongo-power-drill-n3': powerDrillN3,
-    'tango_n1': tangoN1Cover,
-    'tango_n2': tangoN2Cover,
-    'tango_n3': tangoN3Cover,
-    'speed-master-n3-reading': `${import.meta.env.BASE_URL.replace(/\/$/, '')}/speed_master_n3_pages/speed_master_n3_page-0001.jpg`,
-    'zenkamoku-n1-best-workbook': `${import.meta.env.BASE_URL.replace(/\/$/, '')}/images/zenkamoku_n1_cover.jpg`,
-    'zenkamoku-n2-best-workbook': `${import.meta.env.BASE_URL.replace(/\/$/, '')}/images/zenkamoku_n2_cover.jpg`,
-    'zenkamoku-n3-best-workbook': `${import.meta.env.BASE_URL.replace(/\/$/, '')}/images/zenkamoku_n3_cover.jpg`,
-    'shinkanzen-master-n3-reading': `${import.meta.env.BASE_URL.replace(/\/$/, '')}/shinkanzen_n3_reading_cover.jpg`,
-    'shinkanzen-master-n3-listening': `${import.meta.env.BASE_URL.replace(/\/$/, '')}/shinkanzen_n3_listening_cover.jpg`,
-    'sou-matome-n3-reading': `${import.meta.env.BASE_URL.replace(/\/$/, '')}/sou_matome_n3_reading_cover.jpg`,
-    'jlpt-n3-practice-sets': `${import.meta.env.BASE_URL.replace(/\/$/, '')}/n3_practice_sets_cover.jpg`,
-    'chokuzen-taisaku-n4': `${import.meta.env.BASE_URL.replace(/\/$/, '')}/n4_chokuzen_taisaku_cover.jpg`,
-  };
-
   const COVER_BOOK_NAMES = {
     'zenkamoku-n1-best-workbook': '全科目攻略 ベスト総合問題集 N1',
     'zenkamoku-n2-best-workbook': '全科目攻略 ベスト総合問題集 N2',
@@ -413,22 +373,6 @@ const BookListPage = () => {
     'tango_n3': '日本語能力試験 N3 単語 2000',
     'jlpt-n3-practice-sets': '直前対策 N3 (15 Sets)',
     'chokuzen-taisaku-n4': '直前対策 N4 (15 Sets)',
-  };
-
-  const getBookCover = (book) => {
-    if (!book) return null;
-    if (bookCovers[book.id]) return bookCovers[book.id];
-    if (book.coverUrl) {
-      return book.coverUrl.startsWith('http') || book.coverUrl.startsWith('data:')
-        ? book.coverUrl
-        : `${import.meta.env.BASE_URL.replace(/\/$/, '')}${book.coverUrl.startsWith('/') ? '' : '/'}${book.coverUrl}`;
-    }
-    if (book.coverImage) {
-      return book.coverImage.startsWith('http') || book.coverImage.startsWith('data:')
-        ? book.coverImage
-        : `${import.meta.env.BASE_URL.replace(/\/$/, '')}${book.coverImage.startsWith('/') ? '' : '/'}${book.coverImage}`;
-    }
-    return null;
   };
 
   const filteredBooks = books.filter(b => {
@@ -489,10 +433,8 @@ const BookListPage = () => {
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
-        {filteredBooks.map((book, index) => {
+        {filteredBooks.map((book) => {
           const progress = getBookProgress(book);
-          const coverImg = getBookCover(book);
-          const gradient = gradients[index % gradients.length];
           const displayName = COVER_BOOK_NAMES[book.id] || book.title;
           const isMastered = progress.percent >= 100;
 
@@ -503,17 +445,13 @@ const BookListPage = () => {
             >
               {/* 1. Full Cover Image */}
               <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-                {coverImg ? (
-                  <img
-                    src={coverImg}
-                    alt={displayName}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover object-top filter brightness-[0.95] contrast-[1.05] group-hover:scale-105 transition-transform duration-500 ease-out"
-                  />
-                ) : (
-                  <div className="w-full h-full" style={{ background: gradient }} />
-                )}
+                <GamifiedBookCover
+                  book={book}
+                  displayTitle={displayName}
+                  className="w-full h-full group-hover:scale-105 transition-transform duration-500 ease-out"
+                  showTitle={false}
+                  showHeader={false}
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/80 via-40% to-transparent" />
               </div>
 

@@ -287,11 +287,9 @@ html.theme-sepia,
   box-shadow: 0 16px 36px -6px rgba(0, 0, 0, 0.5), 0 0 20px rgba(16, 185, 129, 0.2);
 }
 
-.n4-hero-cover-frame img {
+.n4-hero-cover-frame .gamified-book-cover {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: top;
   display: block;
 }
 

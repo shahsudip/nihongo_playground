@@ -2427,8 +2427,23 @@ width: 100%;
   margin-bottom: 40px;
 }
 
+.book-detail-header-inner {
+  display: grid;
+  grid-template-columns: minmax(145px, 185px) minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+}
+
+.book-detail-cover {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 16px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+}
+
 .book-detail-info {
-  margin-top: 20px;
+  min-width: 0;
 }
 
 .book-detail-level {
@@ -2466,6 +2481,18 @@ width: 100%;
   font-size: 0.85rem;
   color: var(--text-medium);
   opacity: 0.7;
+}
+
+@media (max-width: 600px) {
+  .book-detail-header-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .book-detail-cover {
+    width: min(185px, 55vw);
+    margin: 0 auto;
+  }
 }
 
 /* Week Cards Grid - 2x2 layout */

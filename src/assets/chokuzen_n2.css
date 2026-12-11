@@ -42,6 +42,8 @@
 
 .cn2-book .cn2-hero { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 40px; padding: 42px 52px; border: 1px solid var(--cn2-border); border-radius: 24px; background: radial-gradient(ellipse at 85% 30%, rgba(16, 185, 129, 0.15), transparent 65%), var(--cn2-surface); }
 .cn2-book .cn2-hero-copy { max-width: 720px; }
+.cn2-book .cn2-hero--cover { display: grid; grid-template-columns: minmax(110px, 160px) minmax(0, 1fr); align-items: center; }
+.cn2-book .cn2-hero-cover { width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 12px; box-shadow: 0 16px 30px rgba(0, 0, 0, 0.3); }
 .cn2-book .cn2-hero h1 { font-size: clamp(2.2rem, 4.3vw, 3.6rem); letter-spacing: -0.055em; font-weight: 800; line-height: 1.08; margin: 12px 0 20px; }
 .cn2-book .cn2-book-title { margin-bottom: 7px; overflow-wrap: anywhere; }
 .cn2-book .cn2-hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 15px; margin-top: 25px; }
@@ -237,7 +239,8 @@
   .cn2-book { padding-left: 14px; padding-right: 14px; }
   .cn2-book .cn2-hero { padding: 26px 22px; gap: 18px; }
   .cn2-book .cn2-hero h1 { font-size: 2rem; }
-  .cn2-book .cn2-cover { display: none; }
+  .cn2-book .cn2-hero--cover { grid-template-columns: minmax(0, 1fr); }
+  .cn2-book .cn2-hero-cover { width: 112px; margin: 0 auto 6px; }
   .cn2-book .cn2-set-grid, .cn2-book .cn2-section-grid { grid-template-columns: minmax(0, 1fr); }
   .cn2-book .cn2-overview { padding: 20px 16px; gap: 18px 9px; }
   .cn2-book .cn2-stat { padding-left: 8px; }

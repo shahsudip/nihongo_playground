@@ -7,6 +7,7 @@ import {
   loadChokuzenN2Book, loadCloudAttempts, makeAttempt, mergeAttempts, readAttempts, saveCloudAttempt,
   sectionFromRoute, sectionProgress, setProgress, storageKeyFor, validAnswers,
 } from '../utils/chokuzenN2Data.js';
+import GamifiedBookCover from './ui/GamifiedBookCover.jsx';
 import StarExplanationCard from './ui/StarExplanationCard.jsx';
 import { isStarQuestion } from '../utils/starQuestionExplainer.js';
 import '../assets/chokuzen_n2.css';
@@ -311,7 +312,24 @@ function BookSession({ userId }) {
   return (
     <main className="cn2-book">
       <nav className="cn2-breadcrumb" aria-label="Breadcrumb"><Link to="/books">Books</Link><span aria-hidden="true">/</span><Link to={BOOK_ROUTE} aria-current={!setId ? 'page' : undefined}>Chokuzen Taisaku N2</Link>{set && <><span aria-hidden="true">/</span><Link to={`${BOOK_ROUTE}/${set.id}`} aria-current={!sectionId ? 'page' : undefined}>{set.title}</Link></>}{section && <><span aria-hidden="true">/</span><span aria-current="page">{section.title}</span></>}</nav>
-      {!sectionId && <header className="cn2-hero"><div className="cn2-hero-copy"><p className="cn2-eyebrow">CHOKUZEN TAISAKU / JLPT N2</p><h1>{book.title}</h1><p className="cn2-muted">Native Japanese questions with furigana, underlines, and four choices.</p><div className="cn2-hero-actions"><span className="cn2-pill">{book.sets.length} practice sets</span><span className="cn2-pill">{overall.total} questions</span></div></div></header>}
+      {!sectionId && (
+        <header className={`cn2-hero${setId ? '' : ' cn2-hero--cover'}`}>
+          {!setId && (
+            <div className="cn2-hero-cover">
+              <GamifiedBookCover
+                book={{ id: 'jlpt-n2-practice-sets', title: book.title, level: 'N2', category: 'Chokuzen Taisaku' }}
+                className="w-full h-full"
+              />
+            </div>
+          )}
+          <div className="cn2-hero-copy">
+            <p className="cn2-eyebrow">CHOKUZEN TAISAKU / JLPT N2</p>
+            <h1>{book.title}</h1>
+            <p className="cn2-muted">Native Japanese questions with furigana, underlines, and four choices.</p>
+            <div className="cn2-hero-actions"><span className="cn2-pill">{book.sets.length} practice sets</span><span className="cn2-pill">{overall.total} questions</span></div>
+          </div>
+        </header>
+      )}
       <div className="cn2-session-line"><Icon name="check" /><p>{notice ? 'Progress kept in this tab' : 'Progress saved on this device'}</p></div>
       {notice && <p className="cn2-notice" role="status">{notice}</p>}
       {cloudNotice && <p className="cn2-notice" role="alert">{cloudNotice}</p>}

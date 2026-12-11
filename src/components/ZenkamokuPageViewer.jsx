@@ -10,6 +10,8 @@ import { useAuth } from '../context/AuthContext';
 import StarExplanationCard, { FormattedExplanationText } from './ui/StarExplanationCard';
 import { isStarQuestion } from '../utils/starQuestionExplainer';
 import { ResetConfirmModal } from './ui/ResetConfirmModal';
+import GamifiedBookCover from './ui/GamifiedBookCover.jsx';
+import { STATIC_BOOKS } from '../data/static_books_catalog.js';
 
 export default function ZenkamokuPageViewer() {
   const { chapterId } = useParams();
@@ -33,6 +35,7 @@ export default function ZenkamokuPageViewer() {
     : location.pathname.includes('zenkamoku-n2')
     ? 'zenkamoku-n2-best-workbook'
     : 'zenkamoku-n3-best-workbook';
+  const currentBook = STATIC_BOOKS.find(book => book.id === currentBookId);
   const historyDocId = `${currentBookId}-${chapterId}`;
   const storageKey = currentUser
     ? `zenkamoku-progress-${currentUser.uid}-${historyDocId}`
@@ -559,6 +562,11 @@ export default function ZenkamokuPageViewer() {
             </select>
           </div>
         </div>
+        {chapterId === 'w01-d01' && currentBook && (
+          <div className="mx-auto my-6 aspect-[3/4] w-40 overflow-hidden rounded-2xl shadow-2xl">
+            <GamifiedBookCover book={currentBook} className="w-full h-full" />
+          </div>
+        )}
         {renderContent()}
       </div>
 

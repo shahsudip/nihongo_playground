@@ -13,6 +13,7 @@ import {
 import StarExplanationCard from './ui/StarExplanationCard.jsx';
 import { isStarQuestion } from '../utils/starQuestionExplainer.js';
 import { ResetConfirmModal } from './ui/ResetConfirmModal.jsx';
+import GamifiedBookCover from './ui/GamifiedBookCover.jsx';
 
 // Section & Chapter Definitions
 const BOOK_PARTS_TEMPLATE = [
@@ -459,6 +460,17 @@ export default function NihongoNoMoriN3Book() {
             </div>
 
             <aside className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-sm flex flex-col justify-center">
+              <div className="mx-auto mb-5 aspect-[3/4] w-32 overflow-hidden rounded-xl shadow-xl">
+                <GamifiedBookCover
+                  book={{
+                    id: 'nihongo-no-mori-n3',
+                    title: 'JLPT N3 この一冊で合格する',
+                    level: 'N3',
+                    category: 'Mixed',
+                  }}
+                  className="w-full h-full"
+                />
+              </div>
               <span className="text-[11px] font-black uppercase tracking-widest text-emerald-400">Overall progress</span>
               <strong className="mt-2 text-4xl font-black text-white">{overallProgress.completionPercent}%</strong>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/40">

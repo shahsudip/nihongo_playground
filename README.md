@@ -62,7 +62,7 @@ Most Japanese study apps split your workflow across 5 separate subscriptions —
 | **🏛️ 68+ Official Past Exams (2010–2025)** | Real JLPT past exam sessions across N5–N1 with authentic **180-point scaled scoring**, section pass minimums (`≥ 19/60`), year filters, and full bilingual Kaisetsu explanations. |
 | **📚 15+ Digitized Textbooks & Sprints** | **Shin Kanzen Master** (Reading & Listening), **Speed Master**, **Sou Matome**, **Zenkamoku N1/N2/N3**, **Shin Nihongo 500 Mon**, **Power Drill**, **Chokuzen Taisaku**, and **Tango 2000–3000** with authentic stationery, flyer, and audio layouts. |
 | **✍️ Universal KanjiVG Stroke Order (N5–N1)** | Automatic stroke-by-stroke Kanji animation right inside the top hero card across **all 5 levels**, paired with live search, **Hide Meanings** self-test blur mode, and Web Speech Japanese pronunciation. |
-| **🎯 JLPT / NAT / JFT Kanji & Vocab Check** | Level-based **20-question 文字・語彙 exam** (`問題1 漢字読み`, `問題2 表記`, `問題3 文脈規定`, `問題4 言い換え・用法`) built directly from your level's Kanji & Vocab lists — plus an optional **🔥 Gemini AI Hard Mode** (BYOK) for high-trap distractors & `【誤答の罠】` explanations. |
+| **🎯 Gemini JLPT Kanji Check** | Level-based **20-question generated exam** focused on `問題1 漢字読み` and `問題2 表記`, grounded in the selected level's Firebase Kanji and Vocabulary lists. Each question includes its own explanation; generated questions are not official past-paper items. |
 | **⚡ FSRS-5 & In-Browser Anki `.apkg`** | Powered by `ts-fsrs` (FSRS-5) + `sql.js` WebAssembly so you can study Core decks or drop **any custom `.apkg` Anki deck** directly in your browser without installing desktop software. |
 
 ---
@@ -131,7 +131,7 @@ npm run build
 > [!NOTE]
 > **Firebase & Optional Gemini API Key**:
 > - Configure your Firebase project (Google Auth + Cloud Firestore) in `src/firebaseConfig.js`.
-> - **Gemini AI Hard Mode** in `/check-level` is 100% optional and client-side (BYOK — stored only in your browser's `localStorage`, never committed to git).
+> - `/check-level` requires your Gemini API key to generate new Kanji reading and writing questions. The key is stored only in your browser's `localStorage`, never committed to git.
 
 ---
 
@@ -139,7 +139,7 @@ npm run build
 
 - [x] Gamified Adventure UI (Left Icon Rail, Pastel Sky Shell, 2D Island Map, Light/Dark Parity)
 - [x] Universal KanjiVG Auto-Stroke Animation across N5–N1
-- [x] Level-Based JLPT / NAT / JFT Kanji & Vocabulary Exam Check + Optional Gemini AI Hard Mode
+- [x] Level-Based Gemini JLPT Kanji reading and writing check with question-specific explanations
 - [x] 68+ Official JLPT Past Exams & 15+ Digitized Textbooks with Automated CI Audits
 - [ ] Gamified Exam & Reading Split-Pane Runner (50/50 passage + question view)
 - [ ] Multiplayer Kanji Clash Card Battle Mode

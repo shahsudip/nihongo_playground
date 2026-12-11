@@ -8,6 +8,7 @@ import {
   selectPreferredAttempt,
   summarizeProgress,
 } from '../utils/bookProgress.js';
+import GamifiedBookCover from './ui/GamifiedBookCover.jsx';
 
 const BOOK_ID = 'jlpt-n3-practice-sets';
 
@@ -217,6 +218,31 @@ const N3PracticeSetsListPage = () => {
             </ol>
           </nav>
         )}
+
+        <div className="mb-6 flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:flex-row sm:items-center">
+          <div className="mx-auto aspect-[3/4] w-32 shrink-0 overflow-hidden rounded-xl shadow-lg sm:mx-0">
+            <GamifiedBookCover
+              book={{
+                id: BOOK_ID,
+                title: practiceSetsBook.title || 'Chokuzen Taisaku N3',
+                level: 'N3',
+                category: 'Vocabulary & Kanji',
+              }}
+              className="w-full h-full"
+            />
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">
+              JLPT N3 • Chokuzen Taisaku
+            </p>
+            <h1 className="text-2xl font-black text-slate-900 dark:text-white">
+              {practiceSetsBook.title || 'N3 Practice Sets'}
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Work through the mock sets and level up your vocabulary, kanji, and grammar.
+            </p>
+          </div>
+        </div>
 
         <div className="practice-sets-progress-overview">
           <div className="progress-overview-main">

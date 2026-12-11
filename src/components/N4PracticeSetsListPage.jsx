@@ -4,6 +4,7 @@ import { db } from '../firebaseConfig.js';
 import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext.jsx';
 import LoadingSpinner from '../utils/loading_spinner.jsx';
+import GamifiedBookCover from './ui/GamifiedBookCover.jsx';
 import '../assets/n4_practice_sets.css';
 
 const MOTIVATIONAL_QUOTES = [
@@ -109,9 +110,14 @@ const N4PracticeSetsListPage = () => {
 
         <div className="n4-hero-layout">
           <div className="n4-hero-cover-frame">
-            <img
-              src={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/n4_chokuzen_taisaku_cover.jpg`}
-              alt="Chokuzen Taisaku JLPT N4"
+            <GamifiedBookCover
+              book={{
+                id: 'chokuzen-taisaku-n4',
+                title: '日本語能力試験 直前対策 N4',
+                level: 'N4',
+                category: 'Vocabulary & Kanji',
+              }}
+              className="w-full h-full"
             />
           </div>
 
