@@ -80,26 +80,115 @@ const EXAM_SECTIONS = [
 ];
 
 const OPTION_CIRCLES = ['①', '②', '③', '④'];
+const LEVEL_CHECK_PROGRESS_KEY = 'level_check_progress_v1';
+
+function clearSavedLevelCheckProgress() {
+  try {
+    localStorage.removeItem(LEVEL_CHECK_PROGRESS_KEY);
+  } catch (error) {
+    console.warn('Could not clear saved level check progress:', error);
+  }
+}
+
+function readSavedLevelCheckProgress() {
+  try {
+    const raw = localStorage.getItem(LEVEL_CHECK_PROGRESS_KEY);
+    if (!raw) return null;
+
+    const saved = JSON.parse(raw);
+    if (
+      saved?.version !== 1 ||
+      !Array.isArray(saved.questions) ||
+      saved.questions.length === 0 ||
+      !saved.answers ||
+      typeof saved.answers !== 'object' ||
+      Array.isArray(saved.answers)
+    ) {
+      clearSavedLevelCheckProgress();
+      return null;
+    }
+
+    const questionIds = new Set(
+      saved.questions
+        .filter(
+          (question) =>
+            question &&
+            question.id !== undefined &&
+            Array.isArray(question.options) &&
+            question.options.length === 4
+        )
+        .map((question) => String(question.id))
+    );
+    if (questionIds.size !== saved.questions.length) {
+      clearSavedLevelCheckProgress();
+      return null;
+    }
+
+    const answers = Object.fromEntries(
+      Object.entries(saved.answers).filter(
+        ([questionId, answer]) => questionIds.has(questionId) && Number.isInteger(answer) && answer >= 1 && answer <= 4
+      )
+    );
+
+    return {
+      selectedMode: ['N5', 'N4', 'N3', 'N2', 'N1', 'ALL'].includes(saved.selectedMode)
+        ? saved.selectedMode
+        : 'N3',
+      questionSource: ['past_exam', 'ai_generated'].includes(saved.questionSource)
+        ? saved.questionSource
+        : 'past_exam',
+      questions: saved.questions,
+      answers,
+      currentIndex: Number.isInteger(saved.currentIndex)
+        ? Math.max(0, Math.min(saved.currentIndex, saved.questions.length - 1))
+        : 0,
+      elapsedSeconds: Number.isFinite(saved.elapsedSeconds) && saved.elapsedSeconds >= 0
+        ? Math.floor(saved.elapsedSeconds)
+        : 0,
+    };
+  } catch (error) {
+    console.warn('Could not restore saved level check progress:', error);
+    clearSavedLevelCheckProgress();
+    return null;
+  }
+}
 
 export default function LevelCheckPage() {
   const [searchParams] = useSearchParams();
   const { currentUser } = useAuth();
 
   const initialLevelParam = (searchParams.get('level') || '').toUpperCase();
+  const [restoredProgress] = useState(readSavedLevelCheckProgress);
 
-  const [stage, setStage] = useState('lobby'); // 'lobby' | 'loading' | 'quiz' | 'results'
+  const [stage, setStage] = useState(restoredProgress ? 'quiz' : 'lobby'); // 'lobby' | 'loading' | 'quiz' | 'results'
   const [selectedMode, setSelectedMode] = useState(
-    ['N5', 'N4', 'N3', 'N2', 'N1'].includes(initialLevelParam) ? initialLevelParam : 'N3'
+    restoredProgress?.selectedMode ||
+      (['N5', 'N4', 'N3', 'N2', 'N1'].includes(initialLevelParam) ? initialLevelParam : 'N3')
   );
-  const [questionSource, setQuestionSource] = useState('past_exam'); // 'past_exam' | 'ai_generated'
+  const [questionSource, setQuestionSource] = useState(restoredProgress?.questionSource || 'past_exam'); // 'past_exam' | 'ai_generated'
   const [generationError, setGenerationError] = useState(null);
   const [loadingStep, setLoadingStep] = useState(0);
   const [savedAiSets, setSavedAiSets] = useState([]);
+  const [savedAiSetsStatus, setSavedAiSetsStatus] = useState('loading');
+  const [questions, setQuestions] = useState(restoredProgress?.questions || []);
+  const [currentIndex, setCurrentIndex] = useState(restoredProgress?.currentIndex || 0);
+  const [answers, setAnswers] = useState(restoredProgress?.answers || {});
+  const [elapsedSeconds, setElapsedSeconds] = useState(restoredProgress?.elapsedSeconds || 0);
+  const [hasSavedProgress, setHasSavedProgress] = useState(Boolean(restoredProgress));
+  const [savedProgressMeta, setSavedProgressMeta] = useState(
+    restoredProgress
+      ? { selectedMode: restoredProgress.selectedMode, questionSource: restoredProgress.questionSource }
+      : null
+  );
 
   useEffect(() => {
-    if (!currentUser?.uid || stage !== 'lobby') return;
+    if (!currentUser?.uid || stage !== 'lobby') {
+      if (!currentUser?.uid) setSavedAiSetsStatus('idle');
+      return;
+    }
     let cancelled = false;
     const loadSavedSets = async () => {
+      setSavedAiSetsStatus('loading');
       try {
         const q = query(
           collection(db, 'users', currentUser.uid, 'aiLevelCheckSets'),
@@ -111,9 +200,11 @@ export default function LevelCheckPage() {
           const items = [];
           snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
           setSavedAiSets(items);
+          setSavedAiSetsStatus('ready');
         }
       } catch (err) {
         console.warn('Could not load saved AI sets:', err?.message);
+        if (!cancelled) setSavedAiSetsStatus('error');
       }
     };
     loadSavedSets();
@@ -154,8 +245,12 @@ export default function LevelCheckPage() {
 
   const handleOpenSavedAiSet = (savedSet) => {
     if (!savedSet?.questions?.length) return;
+    clearSavedLevelCheckProgress();
+    setHasSavedProgress(false);
+    setSavedProgressMeta(null);
     setGenerationError(null);
     setSelectedMode(savedSet.level || 'N3');
+    setQuestionSource('ai_generated');
     setAnswers({});
     setCurrentIndex(0);
     setElapsedSeconds(0);
@@ -173,13 +268,36 @@ export default function LevelCheckPage() {
     return () => clearInterval(id);
   }, [stage]);
 
-  const [questions, setQuestions] = useState([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState({});
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [showExitModal, setShowExitModal] = useState(false);
   const [report, setReport] = useState(null);
   const [reviewFilter, setReviewFilter] = useState('all');
+
+  useEffect(() => {
+    if (stage !== 'quiz' || questions.length === 0) return;
+
+    try {
+      localStorage.setItem(
+        LEVEL_CHECK_PROGRESS_KEY,
+        JSON.stringify({
+          version: 1,
+          selectedMode,
+          questionSource,
+          questions,
+          answers,
+          currentIndex,
+          elapsedSeconds,
+        })
+      );
+      setHasSavedProgress(true);
+      setSavedProgressMeta((previous) =>
+        previous?.selectedMode === selectedMode && previous?.questionSource === questionSource
+          ? previous
+          : { selectedMode, questionSource }
+      );
+    } catch (error) {
+      console.warn('Could not save level check progress:', error);
+    }
+  }, [stage, selectedMode, questionSource, questions, answers, currentIndex, elapsedSeconds]);
 
   useEffect(() => {
     if (stage !== 'quiz') return;
@@ -196,6 +314,33 @@ export default function LevelCheckPage() {
   };
 
   const handleStartAssessment = async (modeToRun = selectedMode) => {
+    if (questionSource === 'ai_generated') {
+      if (savedAiSetsStatus === 'loading') {
+        setGenerationError('Your saved AI sets are still loading. Please try again in a moment.');
+        return;
+      }
+      if (savedAiSetsStatus === 'error') {
+        setGenerationError('Could not load your saved AI sets. Refresh the page or choose Past Exam Questions.');
+        return;
+      }
+
+      const savedSet = savedAiSets.find(
+        (item) => String(item.level).toUpperCase() === modeToRun.toUpperCase()
+      );
+      if (!savedSet) {
+        setGenerationError(
+          `No pre-generated ${modeToRun} AI set is saved to your account yet. Choose a saved set above or switch to Past Exam Questions.`
+        );
+        return;
+      }
+
+      handleOpenSavedAiSet(savedSet);
+      return;
+    }
+
+    clearSavedLevelCheckProgress();
+    setHasSavedProgress(false);
+    setSavedProgressMeta(null);
     setGenerationError(null);
     setSelectedMode(modeToRun);
     setStage('loading');
@@ -205,79 +350,13 @@ export default function LevelCheckPage() {
     setReport(null);
 
     try {
-      let generated;
-      if (questionSource === 'ai_generated') {
-        const workerUrl =
-          (import.meta.env.VITE_AI_EXAM_WORKER_URL || '').trim() ||
-          (import.meta.env.DEV ? '/api/generate-level-check' : '');
-        if (workerUrl) {
-          // Sample shuffled level-specific Kanji & Vocab from Firestore on demand
-          const [kanjiSnap, vocabSnap] = await Promise.all([
-            getDocs(query(collection(db, 'JLPT-matome', modeToRun, 'kanjilist'), limit(150))),
-            getDocs(query(collection(db, 'JLPT-matome', modeToRun, 'vocablist'), limit(200))),
-          ]);
-          const shuffleArr = (arr) => {
-            const copy = [...arr];
-            for (let i = copy.length - 1; i > 0; i -= 1) {
-              const j = Math.floor(Math.random() * (i + 1));
-              [copy[i], copy[j]] = [copy[j], copy[i]];
-            }
-            return copy;
-          };
-          const kanjiSamples = shuffleArr(
-            kanjiSnap.docs.map((d) => d.data()).filter((k) => k?.kanji)
-          ).slice(0, 20);
-          const vocabSamples = shuffleArr(
-            vocabSnap.docs.map((d) => d.data()).filter((v) => v?.japanese)
-          ).slice(0, 25);
-
-          const res = await fetch(workerUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ level: modeToRun, kanjiSamples, vocabSamples }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            throw new Error(data?.error || `AI service returned HTTP ${res.status}`);
-          }
-          generated = data?.questions || [];
-          if (generated.length === 0) {
-            throw new Error('No questions returned from AI generator.');
-          }
-
-          // Save generated 20-question set per user in Firestore for $0 replay anytime
-          if (currentUser?.uid) {
-            const now = Date.now();
-            const setId = `ai-${modeToRun.toLowerCase()}-${now}`;
-            const savedRecord = {
-              id: setId,
-              level: modeToRun,
-              model: data?.model || 'gemini-3.5-flash-lite',
-              questionCount: generated.length,
-              questions: generated,
-              createdAtIso: new Date(now).toISOString(),
-            };
-            try {
-              await setDoc(doc(db, 'users', currentUser.uid, 'aiLevelCheckSets', setId), savedRecord);
-              setSavedAiSets((prev) => [savedRecord, ...prev.slice(0, 9)]);
-            } catch (saveErr) {
-              console.warn('Could not save AI question set to user profile:', saveErr?.message);
-            }
-          }
-        } else {
-          throw new Error(
-            'AI Worker URL is not configured yet. Deploy cloudflare-worker (or run wrangler dev locally) and set VITE_AI_EXAM_WORKER_URL.'
-          );
-        }
-      } else {
-        generated = await generateRandom20QuestionTest(modeToRun);
-      }
+      const generated = await generateRandom20QuestionTest(modeToRun);
       markQuestionsAsSeen(generated);
       setQuestions(generated);
       setStage('quiz');
     } catch (err) {
       console.error('Failed to generate JLPT Kanji & Vocab questions:', err);
-      const message = err instanceof Error ? err.message : String(err);
+      const message = err instanceof Error ? err.message : 'Please try again.';
       setGenerationError(`Could not load the question set. ${message}`);
       setStage('lobby');
     }
@@ -318,6 +397,9 @@ export default function LevelCheckPage() {
 
   const handleFinishAssessment = async () => {
     const evalReport = evaluateLevelCheckResult(questions, answers, selectedMode, elapsedSeconds);
+    clearSavedLevelCheckProgress();
+    setHasSavedProgress(false);
+    setSavedProgressMeta(null);
     setReport(evalReport);
     setReviewFilter('all');
     setStage('results');
@@ -366,6 +448,35 @@ export default function LevelCheckPage() {
             </div>
           )}
 
+          {hasSavedProgress && questions.length > 0 && (
+            <section
+              aria-labelledby="saved-level-check-title"
+              className="quest-card bg-emerald-50 dark:bg-emerald-500/10 border-emerald-400 px-4 py-4 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div>
+                <h2 id="saved-level-check-title" className="text-sm font-black text-foreground">
+                  Your {savedProgressMeta?.selectedMode || selectedMode} level check is saved
+                </h2>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {answeredCount} of {questions.length} answered · Saved on this device
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (savedProgressMeta) {
+                    setSelectedMode(savedProgressMeta.selectedMode);
+                    setQuestionSource(savedProgressMeta.questionSource);
+                  }
+                  setStage('quiz');
+                }}
+                className="btn-quest btn-quest-emerald px-4 py-2.5 text-xs"
+              >
+                Continue quiz
+              </button>
+            </section>
+          )}
+
           {/* Hero Banner */}
           <div className="rounded-3xl bg-gradient-to-r from-emerald-500 via-teal-600 to-sky-600 p-6 sm:p-8 text-white shadow-md flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
@@ -378,7 +489,7 @@ export default function LevelCheckPage() {
                   Select Your JLPT Level to Begin
                 </h1>
                 <p className="text-xs sm:text-sm text-white/90 max-w-2xl font-medium leading-relaxed">
-                  Choose <strong>N5, N4, N3, N2, or N1</strong> for 20 difficult exam-style <strong>Kanji &amp; Vocabulary (文字・語彙)</strong> questions built directly from that level’s Kanji &amp; Vocab lists — with built-in rendaku, long-vowel, and lookalike Kanji traps. No API key required!
+                  Choose <strong>N5, N4, N3, N2, or N1</strong> for 20 difficult exam-style <strong>Kanji &amp; Vocabulary (文字・語彙)</strong> questions built directly from that level’s Kanji &amp; Vocab lists — with built-in rendaku, long-vowel, and lookalike Kanji traps. Previously generated AI sets can be replayed without new API calls.
                 </p>
               </div>
             </div>
@@ -417,23 +528,29 @@ export default function LevelCheckPage() {
             <div>
               <div className="text-xs font-black text-foreground">Choose Question Source</div>
               <div className="text-[11px] text-muted-foreground font-medium mt-0.5">
-                Pick authentic Past Exam &amp; List questions or fresh AI-generated difficult traps. Explanations appear automatically on every answer.
+                Pick authentic Past Exam &amp; List questions or replay an AI set saved to your account. No new AI calls are made here.
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setQuestionSource('past_exam')}
+                onClick={() => {
+                  setGenerationError(null);
+                  setQuestionSource('past_exam');
+                }}
                 className={`btn-quest px-4 py-2 text-xs ${questionSource === 'past_exam' ? 'btn-quest-emerald' : 'btn-quest-white'}`}
               >
                 🏛️ Past Exam Questions
               </button>
               <button
                 type="button"
-                onClick={() => setQuestionSource('ai_generated')}
+                onClick={() => {
+                  setGenerationError(null);
+                  setQuestionSource('ai_generated');
+                }}
                 className={`btn-quest px-4 py-2 text-xs ${questionSource === 'ai_generated' ? 'btn-quest-coral' : 'btn-quest-white'}`}
               >
-                ✨ AI Generated (Gemini)
+                📚 Saved AI Sets
               </button>
             </div>
           </div>
@@ -478,6 +595,19 @@ export default function LevelCheckPage() {
                   </button>
                 ))}
               </div>
+            </div>
+          )}
+
+          {questionSource === 'ai_generated' && savedAiSets.length === 0 && (
+            <div
+              role={savedAiSetsStatus === 'error' ? 'alert' : 'status'}
+              className="quest-card bg-card border-border p-4 text-sm text-muted-foreground"
+            >
+              {savedAiSetsStatus === 'loading'
+                ? 'Loading your saved AI sets…'
+                : savedAiSetsStatus === 'error'
+                  ? 'Could not load saved AI sets. Refresh the page or choose Past Exam Questions.'
+                  : 'No pre-generated AI sets are saved to this account yet. This free mode only replays saved sets; choose Past Exam Questions to start a quiz now.'}
             </div>
           )}
 
@@ -736,7 +866,7 @@ export default function LevelCheckPage() {
                   {isCorrect ? '🎉 正解 Correct!' : `💡 正解は ${OPTION_CIRCLES[currentQ.correct - 1]} ${currentQ.options[currentQ.correct - 1]}`}
                 </div>
                 {currentQ.explanation && (
-                  <div className="text-xs sm:text-sm leading-relaxed japanese-text opacity-95">
+                  <div className="text-sm sm:text-base leading-7 japanese-text opacity-95">
                     <SafeHtml html={formatExplanationHtml(currentQ.explanation)} />
                   </div>
                 )}
@@ -807,8 +937,14 @@ export default function LevelCheckPage() {
         <ExitConfirmModal
           isOpen={showExitModal}
           onClose={() => setShowExitModal(false)}
+          answeredCount={answeredCount}
+          totalQuestions={questions.length}
           onConfirm={() => {
             setShowExitModal(false);
+            setHasSavedProgress(questions.length > 0);
+            if (questions.length > 0) {
+              setSavedProgressMeta({ selectedMode, questionSource });
+            }
             setStage('lobby');
           }}
         />
@@ -976,7 +1112,7 @@ export default function LevelCheckPage() {
                     </div>
 
                     {q.explanation && (
-                      <div className="text-xs text-muted-foreground japanese-text pt-1.5 border-t border-border/60">
+                      <div className="text-sm sm:text-base leading-7 text-muted-foreground japanese-text pt-3 border-t border-border/60">
                         <SafeHtml html={formatExplanationHtml(q.explanation)} />
                       </div>
                     )}
