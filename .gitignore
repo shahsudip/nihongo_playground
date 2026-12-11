@@ -277,3 +277,7 @@ public/shinkanzen_pages/N3_page-0158.jpg
 public/shinkanzen_pages/N3_page-0159.jpg
 public/shinkanzen_pages/N3_page-0160.jpg
 public/shinkanzen_pages/N3_page-0161.jpg
+
+# Cloudflare Worker local secrets & cache
+.dev.vars
+.wrangler/

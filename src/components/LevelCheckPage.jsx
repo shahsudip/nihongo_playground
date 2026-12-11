@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { db, functions } from '../firebaseConfig.js';
+import { db } from '../firebaseConfig.js';
 import { doc, setDoc, collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
 import { ExitConfirmModal } from './ui/ExitConfirmModal.jsx';
 import SafeHtml from './ui/SafeHtml.jsx';
 import { ShibaSenseiIllustration } from './ui/AdventureArtwork.jsx';
@@ -234,12 +233,9 @@ export default function LevelCheckPage() {
             }
           }
         } else {
-          const callGenerate = httpsCallable(functions, 'generateLevelCheckExam');
-          const res = await callGenerate({ level: modeToRun });
-          generated = res?.data?.questions || [];
-          if (generated.length === 0) {
-            throw new Error('No questions returned from AI generator.');
-          }
+          throw new Error(
+            'AI Worker URL is not configured yet. Deploy cloudflare-worker (or run wrangler dev locally) and set VITE_AI_EXAM_WORKER_URL.'
+          );
         }
       } else {
         generated = await generateRandom20QuestionTest(modeToRun);
