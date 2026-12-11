@@ -7,7 +7,6 @@
   "main": "index.js",
   "dependencies": {
     "firebase-admin": "^14.1.0",
-    "firebase-functions": "^7.0.0",
-    "nihongo_playground": "file:.."
+    "firebase-functions": "^7.0.0"
   }
 }
