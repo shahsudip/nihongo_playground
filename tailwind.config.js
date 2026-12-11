@@ -8,6 +8,17 @@ export default {
   theme: {
     extend: {
       colors: {
+        background: 'var(--color-bg-primary)',
+        foreground: 'var(--color-text-primary)',
+        card: {
+          DEFAULT: 'var(--color-bg-card)',
+          foreground: 'var(--color-text-primary)',
+        },
+        muted: {
+          DEFAULT: 'var(--color-bg-tertiary)',
+          foreground: 'var(--color-text-muted)',
+        },
+        border: 'var(--color-border)',
         primary: {
           DEFAULT: 'var(--color-primary)',
           light: 'var(--color-primary-light)',

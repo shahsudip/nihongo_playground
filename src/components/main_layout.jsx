@@ -106,11 +106,11 @@ const MainLayout = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-[#DEF2FF] dark:bg-background text-foreground flex flex-col">
+    <div className="min-h-screen bg-[#DEF2FF] dark:bg-[#0d1117] text-slate-900 dark:text-slate-100 flex flex-col">
       {/* Desktop Floating Cream Left Icon Rail */}
       <aside
         aria-label="Primary Navigation"
-        className="hidden md:flex fixed top-3 left-3 bottom-3 w-20 lg:w-56 z-40 flex-col justify-between bg-[#FFFDF6] dark:bg-card/95 backdrop-blur-md rounded-3xl border-2 border-sky-200/90 dark:border-border/80 border-b-4 shadow-md px-2.5 lg:px-4 py-4"
+        className="hidden md:flex fixed top-3 left-3 bottom-3 w-20 lg:w-56 z-40 flex-col justify-between bg-[#FFFDF6] dark:bg-[#161b22] backdrop-blur-md rounded-3xl border-2 border-sky-200/90 dark:border-slate-700/80 border-b-4 shadow-md px-2.5 lg:px-4 py-4"
       >
         <div className="space-y-6">
           {/* Brand Logo */}
@@ -200,8 +200,8 @@ const MainLayout = () => {
       </aside>
 
       {/* Top Floating Cream Status Bar */}
-      <header className="sticky top-0 z-30 md:pl-24 lg:pl-60 pt-2 md:pt-3 px-3 md:pr-5 bg-[#DEF2FF]/90 dark:bg-background/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 md:px-5 h-14 md:h-16 rounded-2xl md:rounded-3xl bg-[#FFFDF6] dark:bg-card border-2 border-sky-200/90 dark:border-border/80 border-b-4 shadow-sm flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 md:pl-24 lg:pl-60 pt-2 md:pt-3 px-3 md:pr-5 bg-[#DEF2FF]/90 dark:bg-[#0d1117]/90 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-4 md:px-5 h-14 md:h-16 rounded-2xl md:rounded-3xl bg-[#FFFDF6] dark:bg-[#161b22] border-2 border-sky-200/90 dark:border-slate-700/80 border-b-4 shadow-sm flex items-center justify-between gap-3">
           {/* Mobile Logo */}
           <NavLink to="/levels" className="flex md:hidden items-center gap-2 min-w-0">
             <img src={logo} alt="Logo" className="w-7 h-7 object-contain shrink-0" />

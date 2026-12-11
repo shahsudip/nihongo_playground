@@ -354,7 +354,7 @@ const LevelSelectionPage = () => {
           return (
             <Link key={lvl} to={`/levels/${lvl}`} className="block group">
               <div
-                className={`h-full quest-card quest-card-interactive bg-card ${info.border} p-5 flex flex-col justify-between shadow-xs`}
+                className={`h-full quest-card quest-card-interactive bg-white dark:bg-[#161b22] ${info.border} p-5 flex flex-col justify-between shadow-sm`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-3">
@@ -363,7 +363,7 @@ const LevelSelectionPage = () => {
                         <span aria-hidden="true">{info.emoji}</span>
                       </span>
                       <div>
-                        <span className="text-2xl sm:text-3xl font-black text-card-foreground font-mono leading-none">
+                        <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono leading-none">
                           {info.title}
                         </span>
                         <div className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">
@@ -376,7 +376,7 @@ const LevelSelectionPage = () => {
                     </span>
                   </div>
 
-                  <p className="text-xs text-muted-foreground leading-relaxed font-medium mb-5">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium mb-5">
                     {info.desc}
                   </p>
                 </div>
