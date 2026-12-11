@@ -30,7 +30,7 @@ function shuffleItems(arr) {
 exports.generateLevelCheckExam = onCall(
   { region: REGION, secrets: [geminiApiKey], timeoutSeconds: 60 },
   async (request) => {
-    requireUser(request);
+    const uid = requireUser(request);
     const rawLevel = String(request.data?.level || 'N3').toUpperCase();
     if (!['N5', 'N4', 'N3', 'N2', 'N1'].includes(rawLevel)) {
       throw new HttpsError('invalid-argument', 'Level must be one of N5, N4, N3, N2, N1.');
@@ -141,6 +141,22 @@ Return ONLY a valid JSON array of 20 objects:
       throw new HttpsError('internal', 'AI returned too few valid questions. Please retry.');
     }
 
-    return { questions };
+    // Persist the generated set per user in Firestore so they can replay it anytime for $0
+    const setId = `ai-${rawLevel.toLowerCase()}-${now}`;
+    try {
+      await db.collection('users').doc(uid).collection('aiLevelCheckSets').doc(setId).set({
+        id: setId,
+        level: rawLevel,
+        model: GEMINI_MODEL,
+        questionCount: questions.length,
+        questions,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAtIso: new Date(now).toISOString(),
+      });
+    } catch (saveErr) {
+      logger.warn('Could not persist user AI level check set', { uid, setId, error: saveErr.message });
+    }
+
+    return { setId, questions };
   }
 );

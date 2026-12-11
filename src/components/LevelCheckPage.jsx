@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { db, functions } from '../firebaseConfig.js';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { ExitConfirmModal } from './ui/ExitConfirmModal.jsx';
 import SafeHtml from './ui/SafeHtml.jsx';
@@ -95,6 +95,45 @@ export default function LevelCheckPage() {
   const [questionSource, setQuestionSource] = useState('past_exam'); // 'past_exam' | 'ai_generated'
   const [generationError, setGenerationError] = useState(null);
   const [loadingStep, setLoadingStep] = useState(0);
+  const [savedAiSets, setSavedAiSets] = useState([]);
+
+  useEffect(() => {
+    if (!currentUser?.uid || stage !== 'lobby') return;
+    let cancelled = false;
+    const loadSavedSets = async () => {
+      try {
+        const q = query(
+          collection(db, 'users', currentUser.uid, 'aiLevelCheckSets'),
+          orderBy('createdAtIso', 'desc'),
+          limit(10)
+        );
+        const snap = await getDocs(q);
+        if (!cancelled) {
+          const items = [];
+          snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+          setSavedAiSets(items);
+        }
+      } catch (err) {
+        console.warn('Could not load saved AI sets:', err?.message);
+      }
+    };
+    loadSavedSets();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.uid, stage]);
+
+  const handleOpenSavedAiSet = (savedSet) => {
+    if (!savedSet?.questions?.length) return;
+    setGenerationError(null);
+    setSelectedMode(savedSet.level || 'N3');
+    setAnswers({});
+    setCurrentIndex(0);
+    setElapsedSeconds(0);
+    setReport(null);
+    setQuestions(savedSet.questions);
+    setStage('quiz');
+  };
 
   useEffect(() => {
     if (stage !== 'loading') return;
@@ -313,6 +352,49 @@ export default function LevelCheckPage() {
               </button>
             </div>
           </div>
+
+          {/* Saved User AI Question Sets (Re-playable anytime for $0) */}
+          {savedAiSets.length > 0 && (
+            <div className="quest-card bg-card border-border p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-black text-foreground flex items-center gap-1.5">
+                    <span aria-hidden="true">📚</span>
+                    <span>Your Saved AI Question Sets</span>
+                  </h2>
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    Previously generated Gemini sets saved to your account — replay anytime.
+                  </p>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold font-mono">
+                  {savedAiSets.length} Saved
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {savedAiSets.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => handleOpenSavedAiSet(s)}
+                    className="btn-quest btn-quest-white px-3.5 py-2.5 text-xs justify-between text-left"
+                  >
+                    <span className="truncate">
+                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-mono mr-2">
+                        {s.level}
+                      </span>
+                      <span>{s.questionCount || s.questions?.length || 20} Qs</span>
+                      {s.createdAtIso && (
+                        <span className="text-[10px] text-muted-foreground ml-2">
+                          {new Date(s.createdAtIso).toLocaleDateString()}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-emerald-600 dark:text-emerald-400 shrink-0">Play →</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* JLPT level cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
