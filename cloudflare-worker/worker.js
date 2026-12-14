@@ -245,21 +245,43 @@ export default {
       .map((v) => `- ${v.japanese} [${v.hiragana || v.romaji || ''}] = ${v.english || ''}`)
       .join('\n');
 
+    const shuffleArray = (arr) => {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+
+    const assignedCompounds = shuffleArray(compoundExamples).slice(0, 10);
+    const assignedBlock = assignedCompounds
+      .map((ex, idx) => {
+        if (idx < 5) {
+          return `- Q${idx + 1} (kanji_reading): underline EXACTLY <u>${ex.japanese}</u>, set correctOption = "${ex.reading}" (${ex.meaning || '-'})`;
+        }
+        return `- Q${idx + 1} (kanji_writing): underline EXACTLY <u>${ex.reading}</u>, set correctOption = "${ex.japanese}" (${ex.meaning || '-'})`;
+      })
+      .join('\n');
+
     const prompt = `You are a Chief Official Exam Writer for JLPT, NAT-TEST, and JFT-Basic.
 Author a DIFFICULT, EXAM-AUTHENTIC 20-question 文字・語彙 (Kanji & Vocabulary ONLY) exam for JLPT ${level}.
 
 STRICT RULES:
 1. NO Grammar, NO Reading Passages, NO Listening. ONLY Kanji & Vocabulary.
 2. Use only target words present in the supplied lists. Natural surrounding sentence words may be added, but never invent the tested target.
-3. Q1-Q10 MUST use 10 different compound words (熟語) from the "Compound words from this list" entries below. NEVER test an isolated single kanji and NEVER invent a compound that is absent from those entries.
+3. Q1-Q10 MUST use 10 different compound words (熟語) from the "Compound words from this list" entries below. NEVER test an isolated single kanji, NEVER conjugate the underlined target, and NEVER invent a compound that is absent from those entries.
 4. Exact 4-section order (20 questions total):
-   - Q1-Q5 ("kanji_reading" / "問題1 漢字読み"): Write a natural Japanese sentence with the exact listed compound underlined using <u>...</u>. Set "correctOption" to that compound's listed hiragana reading. All 4 options MUST be pure hiragana.
-   - Q6-Q10 ("kanji_writing" / "問題2 表記"): Write a natural Japanese sentence with the exact listed hiragana reading underlined using <u>...</u>. Set "correctOption" to that compound's exact listed Kanji form. All 4 options MUST contain Kanji.
+   - Q1-Q5 ("kanji_reading" / "問題1 漢字読み"): Write a natural Japanese sentence with the exact assigned compound underlined using <u>...</u>. Set "correctOption" to that compound's exact listed hiragana reading. All 4 options MUST be pure hiragana.
+   - Q6-Q10 ("kanji_writing" / "問題2 表記"): Write a natural Japanese sentence with the exact assigned hiragana reading underlined using <u>...</u>. Set "correctOption" to that compound's exact listed Kanji form. All 4 options MUST contain Kanji.
    - Q11-Q15 ("vocab_context" / "問題3 文脈規定"): Use target words from the supplied vocabulary list in a natural Japanese sentence with a （　　　） blank.
    - Q16-Q20 ("vocab_usage" / "問題4 言い換え・用法"): Use target words from the supplied vocabulary list in a synonym paraphrase (<u>target</u>) or correct sentence usage.
 5. Put the ONE unequivocally correct answer in "correctOption" and put 3 genuinely confusing WRONG answers in "distractors" (rendaku/dakuten traps, long-vowel traps, small っ traps, lookalike kanji, near-synonym collocations). For Q1-Q10, use readings and Kanji forms from the supplied compound entries for distractors whenever possible. All four choices MUST be distinct; never repeat an answer using different spacing, character width, or Unicode forms.
 6. Every item MUST include a clean HTML "explanation" using ONLY <b> and <br/> (NO markdown ** or ###, NO option numbers since options will be shuffled):
    "<b>【解説】</b>Meaning, reading, and natural English translation.<br/><b>【誤答の罠】</b>Why the tricky distractors are wrong."
+
+MANDATORY ASSIGNED TARGETS FOR Q1-Q10 (copy these exact strings verbatim into <u>...</u> and correctOption without conjugating them):
+${assignedBlock}
 
 SHUFFLED ${level} KANJI LIST:
 ${kanjiBlock || `(Use authentic JLPT ${level} Kanji)`}
@@ -287,56 +309,77 @@ Return ONLY a valid JSON array of 20 objects.`;
     };
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
-    let gemRes;
-    try {
-      gemRes = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': env.GEMINI_API_KEY,
-        },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.5,
-            maxOutputTokens: 16384,
-            responseMimeType: 'application/json',
-            responseSchema,
-          },
-        }),
-      });
-    } catch (error) {
-      console.error('Gemini request failed:', error?.message);
-      return Response.json({ error: 'Could not reach the AI question generator. Please try again.' }, { status: 502, headers });
-    }
-
-    if (!gemRes.ok) {
-      return Response.json(
-        { error: `AI question generation failed (HTTP ${gemRes.status}). Please try again.` },
-        { status: 502, headers }
-      );
-    }
-
-    let payload;
-    try {
-      payload = await gemRes.json();
-    } catch {
-      return Response.json({ error: 'AI question generator returned an unreadable response. Please retry.' }, { status: 502, headers });
-    }
-    const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    let parsed;
-    try {
-      parsed = JSON.parse(rawText);
-    } catch {
-      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+    const requestQuestions = async (promptText) => {
+      let gemRes;
       try {
-        parsed = JSON.parse(cleaned);
-      } catch {
-        return Response.json({ error: 'AI returned an invalid question format. Please retry.' }, { status: 502, headers });
+        gemRes = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': env.GEMINI_API_KEY,
+          },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: promptText }] }],
+            generationConfig: {
+              temperature: 0.45,
+              maxOutputTokens: 16384,
+              responseMimeType: 'application/json',
+              responseSchema,
+            },
+          }),
+        });
+      } catch (error) {
+        console.error('Gemini request failed:', error?.message);
+        return {
+          response: Response.json(
+            { error: 'Could not reach the AI question generator. Please try again.' },
+            { status: 502, headers }
+          ),
+        };
       }
-    }
 
-    const list = Array.isArray(parsed) ? parsed : [];
+      if (!gemRes.ok) {
+        return {
+          response: Response.json(
+            { error: `AI question generation failed (HTTP ${gemRes.status}). Please try again.` },
+            { status: 502, headers }
+          ),
+        };
+      }
+
+      let payload;
+      try {
+        payload = await gemRes.json();
+      } catch {
+        return {
+          response: Response.json(
+            { error: 'AI question generator returned an unreadable response. Please retry.' },
+            { status: 502, headers }
+          ),
+        };
+      }
+
+      const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+        try {
+          parsed = JSON.parse(cleaned);
+        } catch {
+          return {
+            response: Response.json(
+              { error: 'AI returned an invalid question format. Please retry.' },
+              { status: 502, headers }
+            ),
+          };
+        }
+      }
+
+      return { list: Array.isArray(parsed) ? parsed : [] };
+    };
+
     const validSections = new Set(['kanji_reading', 'kanji_writing', 'vocab_context', 'vocab_usage']);
     const expectedSectionOrder = [
       ...Array(5).fill('kanji_reading'),
@@ -357,28 +400,6 @@ Return ONLY a valid JSON array of 20 objects.`;
         ? match[1].replace(/<rt\b[^>]*>[\s\S]*?<\/rt>/gi, '').replace(/<[^>]+>/g, '').trim()
         : '';
     };
-    const usedCompoundTargets = new Set();
-    const isGroundedCompoundQuestion = (question) => {
-      if (question.examSection !== 'kanji_reading' && question.examSection !== 'kanji_writing') return true;
-
-      const underlined = normalizeOptionKey(getUnderlinedText(question.stem));
-      const answer = normalizeOptionKey(cleanOpt(question.correctOption));
-      if (!underlined || !answer) return false;
-
-      const matchedExample = compoundExamples.find((example) => {
-        const japanese = normalizeOptionKey(example.japanese);
-        const reading = normalizeOptionKey(example.reading);
-        return question.examSection === 'kanji_reading'
-          ? underlined === japanese && answer === reading
-          : underlined === reading && answer === japanese;
-      });
-      if (!matchedExample) return false;
-
-      const targetKey = normalizeOptionKey(matchedExample.japanese);
-      if (usedCompoundTargets.has(targetKey)) return false;
-      usedCompoundTargets.add(targetKey);
-      return true;
-    };
     const getUniqueDistractors = (options, answer) => {
       const answerKey = normalizeOptionKey(answer);
       const seen = new Set(answerKey ? [answerKey] : []);
@@ -394,59 +415,87 @@ Return ONLY a valid JSON array of 20 objects.`;
 
       return unique;
     };
-    const shuffleArray = (arr) => {
-      const copy = [...arr];
-      for (let i = copy.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy;
+
+    const validateAndBuildQuestions = (list) => {
+      const usedCompoundTargets = new Set();
+      const isGroundedCompoundQuestion = (question) => {
+        if (question.examSection !== 'kanji_reading' && question.examSection !== 'kanji_writing') return true;
+
+        const underlined = normalizeOptionKey(getUnderlinedText(question.stem));
+        const answer = normalizeOptionKey(cleanOpt(question.correctOption));
+        if (!underlined || !answer) return false;
+
+        const matchedExample = compoundExamples.find((example) => {
+          const japanese = normalizeOptionKey(example.japanese);
+          const reading = normalizeOptionKey(example.reading);
+          return question.examSection === 'kanji_reading'
+            ? underlined === japanese && answer === reading
+            : underlined === reading && answer === japanese;
+        });
+        if (!matchedExample) return false;
+
+        const targetKey = normalizeOptionKey(matchedExample.japanese);
+        if (usedCompoundTargets.has(targetKey)) return false;
+        usedCompoundTargets.add(targetKey);
+        return true;
+      };
+
+      const now = Date.now();
+      return list
+        .filter((q) => {
+          if (!q || typeof q.stem !== 'string' || !q.stem.trim()) return false;
+          if (!validSections.has(q.examSection)) return false;
+          const ans = cleanOpt(q.correctOption);
+          if (!ans || !normalizeOptionKey(ans) || !Array.isArray(q.distractors)) return false;
+          return getUniqueDistractors(q.distractors, ans).length >= 3 && isGroundedCompoundQuestion(q);
+        })
+        .slice(0, 20)
+        .map((q, idx) => {
+          const sec = validSections.has(q.examSection) ? q.examSection : 'vocab_context';
+          const ans = cleanOpt(q.correctOption);
+          const uniqueWrong = getUniqueDistractors(q.distractors, ans).slice(0, 3);
+          const options = shuffleArray([ans, ...uniqueWrong]);
+          const correct = options.indexOf(ans) + 1;
+          const rawExp = String(q.explanation || '')
+            .replace(/^<b>【正解】[\s\S]*?<\/b>\s*(<br\s*\/?>\s*)?/i, '')
+            .trim();
+          const explanation = `<b>【正解】${correct}. ${ans}</b>${rawExp ? `<br/>${rawExp}` : ''}`;
+
+          return {
+            id: `ai-${level.toLowerCase()}-${now}-${idx}`,
+            questionNumber: idx + 1,
+            level,
+            category: sec,
+            examSection: sec,
+            typeLabel: q.typeLabel || '文字・語彙',
+            instructions: q.instructions || '最もよいものを、１・２・３・４から一つ選びなさい。',
+            stem: q.stem.trim(),
+            options,
+            correct,
+            correctOption: ans,
+            explanation,
+            sourceType: 'ai_generated',
+            sourceLabel: `✨ AI Generated (${level} Kanji & Vocab)`,
+            sourceRoute: `/levels/${level.toLowerCase()}/vocabulary-list`,
+          };
+        });
     };
 
-    const now = Date.now();
-    const questions = list
-      .filter((q) => {
-        if (!q || typeof q.stem !== 'string' || !q.stem.trim()) return false;
-        if (!validSections.has(q.examSection)) return false;
-        const ans = cleanOpt(q.correctOption);
-        if (!ans || !normalizeOptionKey(ans) || !Array.isArray(q.distractors)) return false;
-        return getUniqueDistractors(q.distractors, ans).length >= 3 && isGroundedCompoundQuestion(q);
-      })
-      .slice(0, 20)
-      .map((q, idx) => {
-        const sec = validSections.has(q.examSection) ? q.examSection : 'vocab_context';
-        const ans = cleanOpt(q.correctOption);
-        const uniqueWrong = getUniqueDistractors(q.distractors, ans).slice(0, 3);
-        const options = shuffleArray([ans, ...uniqueWrong]);
-        const correct = options.indexOf(ans) + 1;
-        const rawExp = String(q.explanation || '')
-          .replace(/^<b>【正解】[\s\S]*?<\/b>\s*(<br\s*\/?>\s*)?/i, '')
-          .trim();
-        const explanation = `<b>【正解】${correct}. ${ans}</b>${rawExp ? `<br/>${rawExp}` : ''}`;
+    const isCompleteExam = (qs) =>
+      qs.length === 20 && qs.every((question, index) => question.examSection === expectedSectionOrder[index]);
 
-        return {
-          id: `ai-${level.toLowerCase()}-${now}-${idx}`,
-          questionNumber: idx + 1,
-          level,
-          category: sec,
-          examSection: sec,
-          typeLabel: q.typeLabel || '文字・語彙',
-          instructions: q.instructions || '最もよいものを、１・２・３・４から一つ選びなさい。',
-          stem: q.stem.trim(),
-          options,
-          correct,
-          correctOption: ans,
-          explanation,
-          sourceType: 'ai_generated',
-          sourceLabel: `✨ AI Generated (${level} Kanji & Vocab)`,
-          sourceRoute: `/levels/${level.toLowerCase()}/vocabulary-list`,
-        };
-      });
+    let attemptResult = await requestQuestions(prompt);
+    if (attemptResult.response) return attemptResult.response;
+    let questions = validateAndBuildQuestions(attemptResult.list);
 
-    if (
-      questions.length !== 20 ||
-      questions.some((question, index) => question.examSection !== expectedSectionOrder[index])
-    ) {
+    if (!isCompleteExam(questions)) {
+      const correctionPrompt = `${prompt}\n\nVALIDATION CORRECTION: Your previous response had only ${questions.length}/20 valid questions. Strictly use the exact 10 MANDATORY ASSIGNED TARGETS for Q1-Q10 verbatim inside <u>...</u> and correctOption without conjugating them, provide 3 distinct wrong distractors for every question, and return exactly 20 questions in the 4-section order (5 kanji_reading, 5 kanji_writing, 5 vocab_context, 5 vocab_usage).`;
+      attemptResult = await requestQuestions(correctionPrompt);
+      if (attemptResult.response) return attemptResult.response;
+      questions = validateAndBuildQuestions(attemptResult.list);
+    }
+
+    if (!isCompleteExam(questions)) {
       return Response.json(
         { error: 'AI did not return 20 valid questions in the required four-section order with listed compound-word targets. Please retry.' },
         { status: 502, headers }
