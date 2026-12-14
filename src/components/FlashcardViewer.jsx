@@ -2,29 +2,35 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { db } from '../firebaseConfig';
 import { useAuth } from '../context/AuthContext';
-import { collection, doc, getDoc, getDocs, setDoc, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, query } from 'firebase/firestore';
 import LoadingSpinner from '../utils/loading_spinner.jsx';
+import KanjiStrokeAnimator from './ui/KanjiStrokeAnimator.jsx';
 import {
   Rating,
-  State,
   createEmptyCard,
   getSchedulingPreviews,
   applyReview,
   saveCardReviewToDB,
   hydrateCard,
-  formatInterval
 } from '../utils/fsrsEngine';
 import { getAssetUrl } from '../utils/ankiDecksCatalog';
 
-// Speaker icon component
-const SpeakerIcon = ({ onClick }) => (
+const SpeakerIcon = ({ onClick, size = 'md', label = 'Listen (Hotkey: R)' }) => (
   <button
     type="button"
     onClick={onClick}
-    className="p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors inline-flex items-center justify-center text-inherit cursor-pointer"
-    title="Listen (Hotkey: R)"
+    className={`rounded-xl bg-background/90 border-2 border-border hover:border-emerald-400 transition-all inline-flex items-center justify-center text-foreground cursor-pointer active:scale-95 ${
+      size === 'sm' ? 'p-1.5' : 'p-2'
+    }`}
+    title={label}
+    aria-label={label}
   >
-    <svg className="w-6 h-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+    <svg
+      className={size === 'sm' ? 'w-4 h-4' : 'w-5 h-5'}
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+    >
       <path d="M0 0h24v24H0z" fill="none" />
       <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
     </svg>
@@ -40,18 +46,37 @@ const warmUpSpeechSynthesis = () => {
   window.speechSynthesis.speak(silence);
 };
 
-const speak = (text, lang) => {
-  if (!window.speechSynthesis) return;
+const speak = (text, lang = 'ja-JP') => {
+  if (!window.speechSynthesis || !text) return;
   warmUpSpeechSynthesis();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = lang;
   utterance.rate = 0.9;
   const voices = window.speechSynthesis.getVoices();
-  const match = voices.find(v => v.lang === lang || v.lang.startsWith(lang.split('-')[0]));
+  const match = voices.find((v) => v.lang === lang || v.lang.startsWith(lang.split('-')[0]));
   if (match) utterance.voice = match;
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utterance);
 };
+
+function parseFirstExample(examples) {
+  if (!Array.isArray(examples) || examples.length === 0) return null;
+  const ex = examples[0];
+  if (!ex) return null;
+  if (typeof ex === 'string') {
+    const match = ex.match(/\[JPN\]([\s\S]*?)\[JPN_KANA\]([\s\S]*?)\[ROMAJI\]([\s\S]*?)\[ENG\]([\s\S]*)/);
+    if (match) {
+      return { jp: match[1].trim(), en: match[4].trim() };
+    }
+    return { jp: ex.trim(), en: '' };
+  }
+  if (typeof ex === 'object') {
+    const jp = String(ex.japanese || ex.jp || ex.sentence || '').trim();
+    const en = String(ex.english || ex.en || ex.translation || ex.meaning || '').trim();
+    if (jp) return { jp, en };
+  }
+  return null;
+}
 
 const FlashcardViewer = () => {
   const { level, type, chunkIndex } = useParams();
@@ -63,19 +88,32 @@ const FlashcardViewer = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSRSMode, setIsSRSMode] = useState(true); // Default to FSRS mode
+  const [isSRSMode, setIsSRSMode] = useState(true);
+
+  // Study controls
+  const [hideReadingOnFront, setHideReadingOnFront] = useState(true);
+  const [isReversed, setIsReversed] = useState(false);
+  const [autoAudio, setAutoAudio] = useState(false);
+  const [streak, setStreak] = useState(0);
+  const [undoStack, setUndoStack] = useState([]);
+  const [missedIds, setMissedIds] = useState([]);
+  const [strokeReplayKey, setStrokeReplayKey] = useState(0);
 
   // Session review counters
   const [sessionRatings, setSessionRatings] = useState({
     again: 0,
     hard: 0,
     good: 0,
-    easy: 0
+    easy: 0,
   });
   const [isSessionComplete, setIsSessionComplete] = useState(false);
   const [coveredInSession, setCoveredInSession] = useState(new Set());
   const historyDocRef = useRef(null);
   const totalCountRef = useRef(0);
+  const touchStartX = useRef(null);
+
+  const studyingMascot = `${import.meta.env.BASE_URL}images/mascots/shiba_studying_3d.jpg`;
+  const victoryMascot = `${import.meta.env.BASE_URL}images/mascots/shiba_victory_3d.jpg`;
 
   // Fetch words & user SRS cards
   useEffect(() => {
@@ -86,7 +124,7 @@ const FlashcardViewer = () => {
     const isKanji = collectionType.toLowerCase().includes('kanji');
     const isGrammar = collectionType.toLowerCase().includes('grammar');
     const category = isKanji ? 'kanji' : isGrammar ? 'grammar' : 'vocabulary';
-    
+
     const quizId = `${level}-${collectionType}-${chunkIndex}`;
     historyDocRef.current = doc(db, 'users', currentUser.uid, 'quizHistory', quizId);
 
@@ -100,7 +138,7 @@ const FlashcardViewer = () => {
           const matomeSubcol = isKanji ? 'kanjilist' : isGrammar ? 'grammarlist' : 'vocablist';
           const matomeQuery = query(collection(db, 'JLPT-matome', displayLevel, matomeSubcol));
           const matomeSnap = await getDocs(matomeQuery);
-          matomeSnap.forEach(docSnap => {
+          matomeSnap.forEach((docSnap) => {
             fetchedItems.push({ id: docSnap.id, ...docSnap.data() });
           });
         } catch (e) {
@@ -130,39 +168,48 @@ const FlashcardViewer = () => {
             } else if (isKanji) {
               fallbackPath = getAssetUrl('anki_decks/ankidrone_essentials_data.json');
             } else {
-              fallbackPath = displayLevel === 'N3' 
-                ? getAssetUrl('anki_decks/shin_kanzen_n3_vocab_data.json')
-                : getAssetUrl('anki_decks/ankidrone_essentials_data.json');
+              fallbackPath =
+                displayLevel === 'N3'
+                  ? getAssetUrl('anki_decks/shin_kanzen_n3_vocab_data.json')
+                  : getAssetUrl('anki_decks/ankidrone_essentials_data.json');
             }
 
             const res = await fetch(fallbackPath);
             if (res.ok) {
               const data = await res.json();
               const raw = data.cards || [];
-              const filtered = raw.filter(c => !c.level || c.level === displayLevel || c.tags?.includes(displayLevel));
+              const filtered = raw.filter(
+                (c) => !c.level || c.level === displayLevel || c.tags?.includes(displayLevel)
+              );
               const pool = filtered.length > 0 ? filtered : raw;
-              
+
               if (isGrammar) {
-                fetchedItems = pool.map(c => ({
-                  title: c.expression || c.grammar || '',
-                  meaning: c.meaning || '',
-                  how_to_use: c.structure || c.reading || '',
-                  definition: c.meaning || ''
-                })).filter(g => g.title);
+                fetchedItems = pool
+                  .map((c) => ({
+                    title: c.expression || c.grammar || '',
+                    meaning: c.meaning || '',
+                    how_to_use: c.structure || c.reading || '',
+                    definition: c.meaning || '',
+                  }))
+                  .filter((g) => g.title);
               } else if (isKanji) {
-                fetchedItems = pool.map(c => ({
-                  kanji: c.expression || c.vocabKanji || '',
-                  onyomi: c.reading || '',
-                  kunyomi: '',
-                  meaning: c.meaning || c.vocabDef || ''
-                })).filter(k => k.kanji);
+                fetchedItems = pool
+                  .map((c) => ({
+                    kanji: c.expression || c.vocabKanji || '',
+                    onyomi: c.reading || '',
+                    kunyomi: '',
+                    meaning: c.meaning || c.vocabDef || '',
+                  }))
+                  .filter((k) => k.kanji);
               } else {
-                fetchedItems = pool.map(c => ({
-                  japanese: c.expression || c.vocabKanji || '',
-                  hiragana: c.furigana || c.vocabFurigana || '',
-                  english: c.meaning || c.vocabDef || '',
-                  romaji: ''
-                })).filter(w => w.japanese || w.english);
+                fetchedItems = pool
+                  .map((c) => ({
+                    japanese: c.expression || c.vocabKanji || '',
+                    hiragana: c.furigana || c.vocabFurigana || '',
+                    english: c.meaning || c.vocabDef || '',
+                    romaji: '',
+                  }))
+                  .filter((w) => w.japanese || w.english);
               }
             }
           } catch (e) {
@@ -181,7 +228,7 @@ const FlashcardViewer = () => {
         const userSrsRef = collection(db, 'users', currentUser.uid, 'srsCards');
         const userSrsSnap = await getDocs(userSrsRef);
         const srsMap = new Map();
-        userSrsSnap.forEach(d => {
+        userSrsSnap.forEach((d) => {
           srsMap.set(d.id, d.data());
         });
 
@@ -198,12 +245,13 @@ const FlashcardViewer = () => {
             cardId = `kanji-${displayLevel}-${item.kanji || item.character || item.id || idx}`;
             front = item.kanji || item.character || '';
             hiragana = item.onyomi ? `音: ${item.onyomi}` : '';
-            if (item.kunyomi) hiragana += (hiragana ? ` | 訓: ${item.kunyomi}` : `訓: ${item.kunyomi}`);
+            if (item.kunyomi) hiragana += hiragana ? ` | 訓: ${item.kunyomi}` : `訓: ${item.kunyomi}`;
             back_meaning = item.meaning || item.english || '';
             extraInfo = {
               onyomi: item.onyomi || '',
               kunyomi: item.kunyomi || '',
-              examples: item.examples || item.words || []
+              kanjiDrawingSetupCode: item.kanjiDrawingSetupCode || '',
+              examples: item.examples || item.wordExamples || item.words || [],
             };
           } else if (isGrammar) {
             cardId = `grammar-${displayLevel}-${item.title || item.grammar || item.id || idx}`;
@@ -213,7 +261,7 @@ const FlashcardViewer = () => {
             extraInfo = {
               formation: item.how_to_use || '',
               definition: item.definition || '',
-              examples: item.examples || []
+              examples: item.examples || [],
             };
           } else {
             cardId = `vocab-${displayLevel}-${item.japanese || item.word || item.id || idx}`;
@@ -223,7 +271,7 @@ const FlashcardViewer = () => {
             back_romaji = item.romaji || '';
             subtext = item.furigana || null;
             extraInfo = {
-              examples: item.examples || (item.example ? [item.example] : [])
+              examples: item.examples || (item.example ? [item.example] : []),
             };
           }
 
@@ -233,19 +281,18 @@ const FlashcardViewer = () => {
           return {
             id: cardId,
             level: displayLevel,
-            category: category,
-            front: front,
-            hiragana: hiragana,
-            back_meaning: back_meaning,
-            back_romaji: back_romaji,
-            subtext: subtext,
+            category,
+            front,
+            hiragana,
+            back_meaning,
+            back_romaji,
+            subtext,
             ...extraInfo,
-            fsrsCard: fsrsCard,
-            lastRating: existingSrs?.lastRating || null
+            fsrsCard,
+            lastRating: existingSrs?.lastRating || null,
           };
         });
 
-        // If mode=srs in URL and we have due cards, optionally sort due cards first
         if (searchParams.get('mode') === 'srs') {
           const now = new Date();
           mappedCards.sort((a, b) => {
@@ -256,8 +303,14 @@ const FlashcardViewer = () => {
         }
 
         setCards(mappedCards);
+        setCurrentIndex(0);
+        setIsFlipped(false);
+        setIsSessionComplete(false);
+        setStreak(0);
+        setUndoStack([]);
+        setMissedIds([]);
       } catch (error) {
-        console.error("Error fetching flashcard data:", error);
+        console.error('Error fetching flashcard data:', error);
       } finally {
         setIsLoading(false);
       }
@@ -270,24 +323,38 @@ const FlashcardViewer = () => {
         window.speechSynthesis.cancel();
       }
     };
-  }, [level, type, chunkIndex, currentUser]);
+  }, [level, type, chunkIndex, currentUser, searchParams]);
 
-  const updateProgressInDB = async (newCoveredSet) => {
+  // Auto-play audio when enabled
+  useEffect(() => {
+    if (!autoAudio || isLoading || isSessionComplete) return;
+    const card = cards[currentIndex];
+    if (!card) return;
+    if ((!isReversed && !isFlipped) || (isReversed && isFlipped)) {
+      speak(card.front, 'ja-JP');
+    }
+  }, [autoAudio, currentIndex, isFlipped, isReversed, isLoading, isSessionComplete, cards]);
+
+  const updateProgressInDB = useCallback(async (newCoveredSet) => {
     if (!historyDocRef.current) return;
     try {
-      await setDoc(historyDocRef.current, {
-        coveredCount: newCoveredSet.size,
-        totalCount: totalCountRef.current,
-        status: newCoveredSet.size === totalCountRef.current ? 'mastered' : 'incomplete',
-        timestamp: new Date().toISOString(),
-      }, { merge: true });
+      await setDoc(
+        historyDocRef.current,
+        {
+          coveredCount: newCoveredSet.size,
+          totalCount: totalCountRef.current,
+          status: newCoveredSet.size === totalCountRef.current ? 'mastered' : 'incomplete',
+          timestamp: new Date().toISOString(),
+        },
+        { merge: true }
+      );
     } catch (error) {
-      console.error("Failed to update progress:", error);
+      console.error('Failed to update progress:', error);
     }
-  };
+  }, []);
 
   const handleFlip = useCallback(() => {
-    setIsFlipped(prev => !prev);
+    setIsFlipped((prev) => !prev);
     if (window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
@@ -298,7 +365,7 @@ const FlashcardViewer = () => {
       setCoveredInSession(newCoveredSet);
       updateProgressInDB(newCoveredSet);
     }
-  }, [cards, currentIndex, coveredInSession]);
+  }, [cards, currentIndex, coveredInSession, updateProgressInDB]);
 
   const handleNext = useCallback(() => {
     setIsFlipped(false);
@@ -308,7 +375,7 @@ const FlashcardViewer = () => {
       setIsSessionComplete(true);
     } else {
       setTimeout(() => {
-        setCurrentIndex(prev => prev + 1);
+        setCurrentIndex((prev) => prev + 1);
       }, 120);
     }
   }, [currentIndex, cards.length]);
@@ -317,59 +384,104 @@ const FlashcardViewer = () => {
     setIsFlipped(false);
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     setTimeout(() => {
-      setCurrentIndex(prev => (prev - 1 + cards.length) % cards.length);
+      setCurrentIndex((prev) => (prev - 1 + cards.length) % cards.length);
     }, 120);
   }, [cards.length]);
 
-  // FSRS Rating Handler
-  const handleRating = async (rating) => {
-    const currentCard = cards[currentIndex];
-    if (!currentCard || !currentUser) return;
+  const handleRating = useCallback(
+    async (rating) => {
+      const currentCard = cards[currentIndex];
+      if (!currentCard || !currentUser) return;
 
-    // Apply review calculation
-    const now = new Date();
-    const result = applyReview(currentCard.fsrsCard, rating, now);
+      // Save snapshot for Undo (Z)
+      setUndoStack((prev) => [
+        ...prev.slice(-9),
+        {
+          index: currentIndex,
+          prevFsrsCard: currentCard.fsrsCard,
+          prevLastRating: currentCard.lastRating,
+          prevRatings: { ...sessionRatings },
+          prevStreak: streak,
+          prevMissedIds: [...missedIds],
+        },
+      ]);
 
-    // Track session counts
-    setSessionRatings(prev => {
-      if (rating === Rating.Again) return { ...prev, again: prev.again + 1 };
-      if (rating === Rating.Hard) return { ...prev, hard: prev.hard + 1 };
-      if (rating === Rating.Good) return { ...prev, good: prev.good + 1 };
-      if (rating === Rating.Easy) return { ...prev, easy: prev.easy + 1 };
-      return prev;
+      const now = new Date();
+      const result = applyReview(currentCard.fsrsCard, rating, now);
+
+      setSessionRatings((prev) => {
+        if (rating === Rating.Again) return { ...prev, again: prev.again + 1 };
+        if (rating === Rating.Hard) return { ...prev, hard: prev.hard + 1 };
+        if (rating === Rating.Good) return { ...prev, good: prev.good + 1 };
+        if (rating === Rating.Easy) return { ...prev, easy: prev.easy + 1 };
+        return prev;
+      });
+
+      if (rating === Rating.Again) {
+        setStreak(0);
+        setMissedIds((prev) => (prev.includes(currentCard.id) ? prev : [...prev, currentCard.id]));
+      } else {
+        setStreak((s) => s + 1);
+      }
+
+      const updatedCards = [...cards];
+      updatedCards[currentIndex] = {
+        ...currentCard,
+        fsrsCard: result.card,
+        lastRating: rating,
+      };
+      setCards(updatedCards);
+
+      saveCardReviewToDB(
+        db,
+        currentUser.uid,
+        currentCard.id,
+        {
+          level: currentCard.level,
+          category: currentCard.category,
+          front: currentCard.front,
+          back: currentCard.back_meaning,
+          hiragana: currentCard.hiragana,
+          romaji: currentCard.back_romaji,
+        },
+        result
+      ).catch((e) => console.warn('Failed to save SRS review:', e));
+
+      const newCoveredSet = new Set(coveredInSession).add(currentCard.id);
+      setCoveredInSession(newCoveredSet);
+      updateProgressInDB(newCoveredSet);
+
+      handleNext();
+    },
+    [cards, currentIndex, currentUser, sessionRatings, streak, missedIds, coveredInSession, updateProgressInDB, handleNext]
+  );
+
+  const handleUndo = useCallback(() => {
+    if (undoStack.length === 0) return;
+    const last = undoStack[undoStack.length - 1];
+    setUndoStack((prev) => prev.slice(0, -1));
+    setCards((prev) => {
+      const next = [...prev];
+      if (next[last.index]) {
+        next[last.index] = {
+          ...next[last.index],
+          fsrsCard: last.prevFsrsCard,
+          lastRating: last.prevLastRating,
+        };
+      }
+      return next;
     });
+    setSessionRatings(last.prevRatings);
+    setStreak(last.prevStreak);
+    setMissedIds(last.prevMissedIds);
+    setIsSessionComplete(false);
+    setCurrentIndex(last.index);
+    setIsFlipped(true);
+  }, [undoStack]);
 
-    // Update in-memory card
-    const updatedCards = [...cards];
-    updatedCards[currentIndex] = {
-      ...currentCard,
-      fsrsCard: result.card,
-      lastRating: rating
-    };
-    setCards(updatedCards);
-
-    // Save to Firestore asynchronously
-    saveCardReviewToDB(db, currentUser.uid, currentCard.id, {
-      level: currentCard.level,
-      category: currentCard.category,
-      front: currentCard.front,
-      back: currentCard.back_meaning,
-      hiragana: currentCard.hiragana,
-      romaji: currentCard.back_romaji
-    }, result).catch(e => console.warn('Failed to save SRS review:', e));
-
-    const newCoveredSet = new Set(coveredInSession).add(currentCard.id);
-    setCoveredInSession(newCoveredSet);
-    updateProgressInDB(newCoveredSet);
-
-    // Advance to next card or finish
-    handleNext();
-  };
-
-  // Keyboard Shortcuts Handler
+  // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // Ignore inputs inside form fields
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
       if (e.code === 'Space' || e.code === 'Enter') {
@@ -380,6 +492,9 @@ const FlashcardViewer = () => {
         if (cards[currentIndex]) {
           speak(cards[currentIndex].front, 'ja-JP');
         }
+      } else if (e.key === 'z' || e.key === 'Z') {
+        e.preventDefault();
+        handleUndo();
       } else if (isFlipped && isSRSMode) {
         if (e.key === '1') {
           e.preventDefault();
@@ -402,20 +517,43 @@ const FlashcardViewer = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleFlip, handleNext, handlePrev, isFlipped, isSRSMode, currentIndex, cards]);
+  }, [handleFlip, handleNext, handlePrev, handleRating, handleUndo, isFlipped, isSRSMode, currentIndex, cards]);
+
+  // Mobile swipe left (Again) / right (Good) when flipped
+  const onTouchStart = (e) => {
+    touchStartX.current = e.touches?.[0]?.clientX ?? null;
+  };
+  const onTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const endX = e.changedTouches?.[0]?.clientX ?? touchStartX.current;
+    const deltaX = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(deltaX) < 60) return;
+
+    if (isSRSMode && isFlipped) {
+      if (deltaX < 0) handleRating(Rating.Again);
+      else handleRating(Rating.Good);
+    } else if (!isSRSMode) {
+      if (deltaX < 0) handleNext();
+      else handlePrev();
+    }
+  };
 
   if (isLoading) return <LoadingSpinner />;
 
   if (cards.length === 0) {
     return (
-      <div className="min-h-screen bg-[var(--color-bg-primary)] flex flex-col items-center justify-center p-4">
-        <div className="bg-white dark:bg-zinc-900 border border-black/10 dark:border-white/10 p-8 rounded-2xl max-w-md w-full text-center shadow-lg">
-          <div className="text-4xl mb-4">🎴</div>
-          <h1 className="text-2xl font-bold mb-2">No Flashcards Found</h1>
-          <p className="text-sm text-[var(--color-text-muted)] mb-6">This deck is currently empty or loading failed.</p>
+      <div className="min-h-[80vh] bg-background flex flex-col items-center justify-center p-4">
+        <div className="quest-card bg-card border-border p-8 max-w-md w-full text-center space-y-4">
+          <div className="w-24 h-24 mx-auto rounded-3xl overflow-hidden border-2 border-border bg-[#FFFDF8]">
+            <img src={studyingMascot} alt="Shiba Sensei" className="w-full h-full object-cover" />
+          </div>
+          <h1 className="text-2xl font-black text-foreground">No Flashcards Found</h1>
+          <p className="text-sm text-muted-foreground">This deck is currently empty or loading failed.</p>
           <button
+            type="button"
             onClick={() => navigate(-1)}
-            className="w-full py-3 bg-[var(--color-accent)] text-white font-bold rounded-xl shadow hover:opacity-90 transition-all"
+            className="w-full btn-quest btn-quest-emerald py-3 text-sm"
           >
             ← Go Back
           </button>
@@ -424,67 +562,96 @@ const FlashcardViewer = () => {
     );
   }
 
-  // Session Completion Screen
+  // Victory Session Completion Screen
   if (isSessionComplete) {
     const totalRated = sessionRatings.again + sessionRatings.hard + sessionRatings.good + sessionRatings.easy;
     const recalledCount = sessionRatings.hard + sessionRatings.good + sessionRatings.easy;
     const retentionRate = totalRated > 0 ? ((recalledCount / totalRated) * 100).toFixed(0) : '100';
+    const xpEarned = recalledCount * 10 + sessionRatings.easy * 5;
+    const missedCardsList = cards.filter((c) => missedIds.includes(c.id));
 
     return (
-      <div className="min-h-screen bg-[var(--color-bg-primary)] py-12 px-4 flex items-center justify-center animate-fade-in">
-        <div className="max-w-md w-full bg-white dark:bg-zinc-900 border-2 border-black/10 dark:border-white/10 rounded-3xl p-8 shadow-2xl text-center">
-          <div className="text-5xl mb-4">🎉</div>
-          <h2 className="text-2xl font-black mb-1">Session Complete!</h2>
-          <p className="text-sm text-[var(--color-text-muted)] mb-6">
-            All {cards.length} cards scheduled with FSRS memory optimization.
-          </p>
+      <div className="min-h-[82vh] bg-background py-8 px-4 flex items-center justify-center">
+        <div className="max-w-md w-full quest-card bg-card border-emerald-400/60 dark:border-emerald-500/40 p-6 sm:p-8 text-center space-y-5 shadow-xl">
+          <div className="w-32 h-32 mx-auto rounded-3xl overflow-hidden border-4 border-amber-300 dark:border-amber-500/50 shadow-md bg-[#FFFDF8]">
+            <img src={victoryMascot} alt="Shiba Sensei Victory" className="w-full h-full object-cover" />
+          </div>
 
-          <div className="grid grid-cols-2 gap-3 mb-6">
-            <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900">
-              <div className="text-xs text-blue-600 dark:text-blue-400 font-bold uppercase">Retention</div>
-              <div className="text-2xl font-black text-blue-700 dark:text-blue-300">{retentionRate}%</div>
+          <div>
+            <span className="inline-block px-3 py-1 rounded-full bg-amber-400/20 text-amber-800 dark:text-amber-300 text-xs font-black mb-2">
+              ⭐ +{xpEarned} XP Earned
+            </span>
+            <h2 className="text-2xl font-black text-foreground">Session Complete!</h2>
+            <p className="text-xs sm:text-sm text-muted-foreground font-medium mt-1">
+              All {cards.length} cards scheduled with FSRS memory optimization.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="p-3.5 rounded-2xl bg-sky-500/10 border-2 border-sky-400/40">
+              <div className="text-[11px] text-sky-700 dark:text-sky-300 font-black uppercase">Retention</div>
+              <div className="text-2xl font-black text-sky-700 dark:text-sky-300">{retentionRate}%</div>
             </div>
-            <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
-              <div className="text-xs text-emerald-600 dark:text-emerald-400 font-bold uppercase">Learned</div>
+            <div className="p-3.5 rounded-2xl bg-emerald-500/10 border-2 border-emerald-400/40">
+              <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-black uppercase">Recalled</div>
               <div className="text-2xl font-black text-emerald-700 dark:text-emerald-300">{recalledCount}</div>
             </div>
           </div>
 
-          <div className="space-y-2 mb-8 text-xs text-left bg-gray-50 dark:bg-zinc-800/50 p-4 rounded-xl border border-black/5 dark:border-white/5">
-            <div className="flex justify-between">
-              <span className="text-red-500 font-semibold">🔴 Again (Repeat soon):</span>
-              <span className="font-bold">{sessionRatings.again}</span>
+          <div className="grid grid-cols-4 gap-2 text-xs">
+            <div className="p-2 rounded-xl bg-rose-500/10 border border-rose-400/30">
+              <div className="font-black text-rose-600 dark:text-rose-400">{sessionRatings.again}</div>
+              <div className="text-[10px] font-bold text-muted-foreground">Again</div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-amber-500 font-semibold">🟠 Hard (Struggled):</span>
-              <span className="font-bold">{sessionRatings.hard}</span>
+            <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-400/30">
+              <div className="font-black text-amber-600 dark:text-amber-400">{sessionRatings.hard}</div>
+              <div className="text-[10px] font-bold text-muted-foreground">Hard</div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-emerald-500 font-semibold">🟢 Good (Recalled):</span>
-              <span className="font-bold">{sessionRatings.good}</span>
+            <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-400/30">
+              <div className="font-black text-emerald-600 dark:text-emerald-400">{sessionRatings.good}</div>
+              <div className="text-[10px] font-bold text-muted-foreground">Good</div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-blue-500 font-semibold">🔵 Easy (Mastered):</span>
-              <span className="font-bold">{sessionRatings.easy}</span>
+            <div className="p-2 rounded-xl bg-sky-500/10 border border-sky-400/30">
+              <div className="font-black text-sky-600 dark:text-sky-400">{sessionRatings.easy}</div>
+              <div className="text-[10px] font-bold text-muted-foreground">Easy</div>
             </div>
           </div>
 
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2.5 pt-1">
+            {missedCardsList.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCards(missedCardsList);
+                  setMissedIds([]);
+                  setCurrentIndex(0);
+                  setIsFlipped(false);
+                  setIsSessionComplete(false);
+                  setSessionRatings({ again: 0, hard: 0, good: 0, easy: 0 });
+                }}
+                className="w-full btn-quest btn-quest-coral py-3 text-sm"
+              >
+                🔁 Practice {missedCardsList.length} Missed Card{missedCardsList.length > 1 ? 's' : ''} Again
+              </button>
+            )}
             <button
+              type="button"
               onClick={() => navigate('/srs-review')}
-              className="w-full py-3 bg-[var(--color-accent)] text-white font-bold rounded-xl shadow-md hover:opacity-90 transition-all"
+              className="w-full btn-quest btn-quest-emerald py-3 text-sm"
             >
-              Go to SRS Dashboard
+              Go to SRS Hub →
             </button>
             <button
+              type="button"
               onClick={() => {
                 setIsSessionComplete(false);
                 setCurrentIndex(0);
                 setIsFlipped(false);
+                setSessionRatings({ again: 0, hard: 0, good: 0, easy: 0 });
               }}
-              className="w-full py-3 border border-black/20 dark:border-white/20 font-bold rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-all text-sm"
+              className="w-full btn-quest btn-quest-white py-2.5 text-xs"
             >
-              Review Deck Again
+              Review Full Deck Again
             </button>
           </div>
         </div>
@@ -495,60 +662,132 @@ const FlashcardViewer = () => {
   const currentCard = cards[currentIndex];
   const previews = currentCard ? getSchedulingPreviews(currentCard.fsrsCard) : null;
   const progressPercent = ((currentIndex + 1) / cards.length) * 100;
+  const firstExample = parseFirstExample(currentCard?.examples);
 
   return (
-    <div className="w-full max-w-4xl lg:max-w-5xl mx-auto py-2 px-4 flex flex-col items-center select-none text-[var(--color-text-primary)]">
+    <div className="w-full max-w-4xl mx-auto py-3 px-4 flex flex-col items-center select-none text-foreground space-y-3">
       {/* Top Bar */}
-      <div className="w-full flex items-center justify-between mb-2.5">
-        <button
-          onClick={() => {
-            const listPath = type === 'kanji_list'
-              ? `/levels/${level || 'n5'}/kanji-list`
-              : type === 'grammar_list'
-              ? `/levels/${level || 'n5'}/grammar-list`
-              : `/levels/${level || 'n5'}/vocabulary-list`;
-            navigate(listPath);
-          }}
-          className="px-3 py-1.5 border border-black/20 dark:border-white/20 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-xs font-bold transition-all"
-        >
-          ← Back
-        </button>
+      <div className="w-full flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const listPath =
+                type === 'kanji_list'
+                  ? `/levels/${level || 'n5'}/kanji-list`
+                  : type === 'grammar_list'
+                  ? `/levels/${level || 'n5'}/grammar-list`
+                  : `/levels/${level || 'n5'}/vocabulary-list`;
+              navigate(listPath);
+            }}
+            className="btn-quest btn-quest-white px-3 py-1.5 text-xs"
+          >
+            ← Back
+          </button>
+
+          <span className="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-black">
+            {currentCard?.level} · {(type || 'Vocabulary').replace('_', ' ')}
+          </span>
+        </div>
 
         <div className="flex items-center gap-2">
-          {/* Mode Toggle Button */}
+          {streak > 0 && (
+            <span className="px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300 text-xs font-black">
+              🔥 {streak} Streak
+            </span>
+          )}
           <button
-            onClick={() => setIsSRSMode(!isSRSMode)}
-            className={`px-3 py-1 text-xs font-black rounded-full border transition-all ${
+            type="button"
+            onClick={() => setIsSRSMode((m) => !m)}
+            className={`px-3 py-1.5 text-xs font-black rounded-xl border-2 transition-all cursor-pointer ${
               isSRSMode
-                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-blue-500 shadow-sm'
-                : 'bg-gray-200 dark:bg-zinc-800 text-gray-700 dark:text-gray-300 border-transparent'
+                ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
+                : 'bg-card text-foreground border-border'
             }`}
           >
-            {isSRSMode ? '⚡ FSRS SRS Mode' : '🔄 Flip Mode'}
+            {isSRSMode ? '⚡ FSRS Mode' : '🔄 Flip Mode'}
           </button>
         </div>
       </div>
 
-      {/* Progress & Info Bar */}
-      <div className="w-full mb-3">
-        <div className="flex items-center justify-between text-xs text-[var(--color-text-muted)] font-semibold mb-1 px-1">
+      {/* Study Control Toggle Pills */}
+      <div className="w-full flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setHideReadingOnFront((v) => !v)}
+            className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold border-2 transition-all cursor-pointer ${
+              hideReadingOnFront
+                ? 'bg-sky-500/15 border-sky-400 text-sky-800 dark:text-sky-200'
+                : 'bg-card border-border text-muted-foreground'
+            }`}
+          >
+            🙈 {hideReadingOnFront ? 'Reading Hidden' : 'Show Reading'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsReversed((v) => !v);
+              setIsFlipped(false);
+            }}
+            className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold border-2 transition-all cursor-pointer ${
+              isReversed
+                ? 'bg-violet-500/15 border-violet-400 text-violet-800 dark:text-violet-200'
+                : 'bg-card border-border text-muted-foreground'
+            }`}
+          >
+            🔁 {isReversed ? 'EN → JP' : 'JP → EN'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAutoAudio((v) => !v)}
+            className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold border-2 transition-all cursor-pointer ${
+              autoAudio
+                ? 'bg-emerald-500/15 border-emerald-400 text-emerald-800 dark:text-emerald-200'
+                : 'bg-card border-border text-muted-foreground'
+            }`}
+          >
+            🔊 Auto-Audio
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleUndo}
+          disabled={undoStack.length === 0}
+          className="px-2.5 py-1 rounded-xl text-[11px] font-extrabold border-2 border-border bg-card text-foreground hover:border-amber-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+          title="Undo last rating (Hotkey: Z)"
+        >
+          ↩ Undo
+        </button>
+      </div>
+
+      {/* Gradient Progress Bar */}
+      <div className="w-full space-y-1">
+        <div className="flex items-center justify-between text-xs font-extrabold text-muted-foreground px-0.5">
           <span>
-            {currentCard?.level} {(type || 'Vocabulary').replace('_', ' ')} • List {parseInt(chunkIndex || '0', 10) + 1}
+            List {parseInt(chunkIndex || '0', 10) + 1}
           </span>
-          <span>
-            {currentIndex + 1} / {cards.length}
+          <span className="font-mono text-foreground">
+            Card {currentIndex + 1} / {cards.length}
           </span>
         </div>
-        <div className="w-full h-1.5 bg-gray-200 dark:bg-zinc-800 rounded-full overflow-hidden">
+        <div className="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden border border-border">
           <div
-            className="h-full bg-gradient-to-r from-[var(--color-accent)] to-[var(--color-primary)] transition-all duration-300"
+            className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400 transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
       </div>
 
-      {/* Interactive 3D Flip Flashcard - Full Size Adaptive */}
-      <div className="w-full [perspective:1200px] mb-3">
+      {/* Interactive 3D Flip Flashcard with 3D Shiba Sensei Inside */}
+      <div
+        className="w-full [perspective:1200px]"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
         <div
           onClick={handleFlip}
           className="w-full grid [grid-template-areas:'stack'] cursor-pointer relative select-none transition-transform duration-500 ease-out [transform-style:preserve-3d]"
@@ -557,46 +796,70 @@ const FlashcardViewer = () => {
           }}
         >
           {/* FRONT FACE */}
-          <div
-            className="[grid-area:stack] w-full min-h-[340px] sm:min-h-[360px] rounded-2xl p-6 sm:p-8 border-2 border-black/10 dark:border-white/10 bg-white dark:bg-zinc-900 shadow-xl flex flex-col justify-between [backface-visibility:hidden] [transform:rotateY(0deg)] hover:border-black/25 dark:hover:border-white/25 transition-colors"
-          >
-            {/* Top Badge & Speaker */}
-            <div className="flex items-center justify-between w-full">
-              <span className="px-2.5 py-0.5 rounded-md bg-black/5 dark:bg-white/10 text-[11px] font-extrabold uppercase">
-                {currentCard?.level}
-              </span>
-              <SpeakerIcon
-                onClick={(e) => {
-                  e.stopPropagation();
-                  speak(currentCard?.front, 'ja-JP');
-                }}
-              />
+          <div className="[grid-area:stack] w-full min-h-[360px] sm:min-h-[390px] quest-card bg-card border-border p-5 sm:p-7 shadow-xl flex flex-col justify-between relative overflow-hidden [backface-visibility:hidden] [transform:rotateY(0deg)] hover:border-emerald-400/70 transition-colors">
+            {/* Subtle 3D Shiba Sensei companion tucked cleanly in bottom-right inside card */}
+            <img
+              src={studyingMascot}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-3 right-3 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover opacity-90 border-2 border-amber-300/60 dark:border-amber-500/35 shadow-sm"
+            />
+
+            {/* Top Row */}
+            <div className="flex items-center justify-between w-full relative z-10">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black uppercase">
+                  {currentCard?.level}
+                </span>
+                <span className="text-[11px] font-extrabold text-muted-foreground uppercase tracking-wide">
+                  {isReversed ? 'Recall Japanese' : 'Front'}
+                </span>
+              </div>
+              {!isReversed && (
+                <SpeakerIcon
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    speak(currentCard?.front, 'ja-JP');
+                  }}
+                />
+              )}
             </div>
 
-            {/* Front Content */}
-            <div className="text-center my-auto py-4 space-y-3">
-              {currentCard?.category === 'kanji' ? (
-                <div className="text-6xl sm:text-7xl lg:text-8xl font-black tracking-tight text-gray-900 dark:text-white">
+            {/* Center Prompt */}
+            <div className="text-center my-auto py-4 space-y-3 relative z-10 px-2">
+              {isReversed ? (
+                <div className="space-y-2">
+                  <div className="text-2xl sm:text-4xl font-black text-foreground leading-snug">
+                    {currentCard?.back_meaning}
+                  </div>
+                  {currentCard?.formation && (
+                    <div className="inline-block px-3 py-1 bg-amber-500/15 border border-amber-400/40 rounded-xl text-xs font-bold text-amber-800 dark:text-amber-300">
+                      {currentCard.formation}
+                    </div>
+                  )}
+                </div>
+              ) : currentCard?.category === 'kanji' ? (
+                <div className="text-7xl sm:text-8xl font-black tracking-tight text-foreground japanese-text">
                   {currentCard?.front}
                 </div>
               ) : currentCard?.category === 'grammar' ? (
                 <div className="space-y-3">
-                  <div className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-gray-900 dark:text-white leading-tight">
+                  <div className="text-2xl sm:text-4xl font-black tracking-tight text-foreground japanese-text leading-tight">
                     {currentCard?.front}
                   </div>
                   {currentCard?.formation && (
-                    <div className="inline-block px-3 py-1 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/50 rounded-lg text-xs sm:text-sm font-semibold text-amber-800 dark:text-amber-300">
+                    <div className="inline-block px-3 py-1 bg-amber-500/15 border border-amber-400/40 rounded-xl text-xs sm:text-sm font-bold text-amber-800 dark:text-amber-300">
                       {currentCard.formation}
                     </div>
                   )}
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <div className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-gray-900 dark:text-white">
+                  <div className="text-4xl sm:text-6xl font-black tracking-tight text-foreground japanese-text">
                     {currentCard?.front}
                   </div>
-                  {currentCard?.hiragana && currentCard.hiragana !== currentCard.front && (
-                    <div className="text-base sm:text-lg font-bold text-gray-500 dark:text-gray-400">
+                  {!hideReadingOnFront && currentCard?.hiragana && currentCard.hiragana !== currentCard.front && (
+                    <div className="text-base sm:text-lg font-bold text-muted-foreground japanese-text">
                       {currentCard.hiragana}
                     </div>
                   )}
@@ -604,18 +867,34 @@ const FlashcardViewer = () => {
               )}
             </div>
 
-            <div />
+            {/* Bottom Flip Cue */}
+            <div className="text-center relative z-10 pr-16 sm:pr-0">
+              <span className="inline-block px-3 py-1 rounded-full bg-background border border-border text-[11px] font-bold text-muted-foreground">
+                Tap card or press Space to flip
+              </span>
+            </div>
           </div>
 
           {/* BACK FACE */}
-          <div
-            className="[grid-area:stack] w-full min-h-[340px] sm:min-h-[360px] rounded-2xl p-6 sm:p-8 border-2 border-indigo-500/40 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-zinc-900 dark:to-indigo-950/40 shadow-xl flex flex-col justify-between [backface-visibility:hidden] [transform:rotateY(180deg)]"
-          >
-            {/* Top Badge & Speaker */}
-            <div className="flex items-center justify-between w-full">
-              <span className="px-2.5 py-0.5 rounded-md bg-black/5 dark:bg-white/10 text-[11px] font-extrabold uppercase">
-                {currentCard?.level}
-              </span>
+          <div className="[grid-area:stack] w-full min-h-[360px] sm:min-h-[390px] quest-card bg-card border-emerald-400/70 dark:border-emerald-500/50 p-5 sm:p-7 shadow-xl flex flex-col justify-between relative overflow-hidden [backface-visibility:hidden] [transform:rotateY(180deg)]">
+            {/* 3D Shiba Sensei Victory Companion tucked neatly in bottom-right inside card */}
+            <img
+              src={victoryMascot}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-3 right-3 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover opacity-90 border-2 border-emerald-400/60 dark:border-emerald-500/40 shadow-sm"
+            />
+
+            {/* Top Row */}
+            <div className="flex items-center justify-between w-full relative z-10">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black uppercase">
+                  {currentCard?.level}
+                </span>
+                <span className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">
+                  Answer
+                </span>
+              </div>
               <SpeakerIcon
                 onClick={(e) => {
                   e.stopPropagation();
@@ -625,138 +904,201 @@ const FlashcardViewer = () => {
             </div>
 
             {/* Back Content */}
-            <div className="text-center my-auto py-1 space-y-2">
-              <div className="text-2xl font-black text-[var(--color-accent)]">
-                {currentCard?.front}
-              </div>
+            <div className="my-auto py-2 space-y-3 relative z-10 text-center">
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                {/* Auto-drawing Kanji Stroke Order preview on Kanji card backs */}
+                {currentCard?.category === 'kanji' && isFlipped && (
+                  <div
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setStrokeReplayKey((k) => k + 1);
+                    }}
+                    title="Tap to replay stroke animation"
+                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-[#FFFDF8] border-2 border-emerald-400/50 p-2 shadow-xs shrink-0 relative cursor-pointer"
+                  >
+                    <KanjiStrokeAnimator
+                      char={currentCard.front}
+                      fallbackSvg={currentCard.kanjiDrawingSetupCode}
+                      replayKey={strokeReplayKey}
+                    />
+                    <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-black whitespace-nowrap">
+                      ↻ Strokes
+                    </span>
+                  </div>
+                )}
 
-              {/* Kanji Details */}
-              {currentCard?.category === 'kanji' && (
                 <div className="space-y-1.5">
-                  <div className="text-xl font-extrabold text-gray-900 dark:text-white">
-                    {currentCard?.back_meaning}
-                  </div>
-                  <div className="flex flex-wrap justify-center gap-1.5 pt-0.5 text-xs">
-                    {currentCard?.onyomi && (
-                      <span className="px-2.5 py-0.5 bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200 rounded-md font-bold">
-                        音: {currentCard.onyomi}
-                      </span>
-                    )}
-                    {currentCard?.kunyomi && (
-                      <span className="px-2.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200 rounded-md font-bold">
-                        訓: {currentCard.kunyomi}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Grammar Details */}
-              {currentCard?.category === 'grammar' && (
-                <div className="space-y-1.5">
-                  <div className="text-lg font-extrabold text-gray-900 dark:text-white">
-                    {currentCard?.back_meaning}
-                  </div>
-                  {currentCard?.definition && currentCard.definition !== currentCard.back_meaning && (
-                    <p className="text-xs text-gray-600 dark:text-gray-300 italic">
-                      {currentCard.definition}
-                    </p>
-                  )}
-                  {currentCard?.formation && (
-                    <div className="inline-block px-2.5 py-0.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/50 rounded-lg text-xs font-semibold text-amber-800 dark:text-amber-300">
-                      {currentCard.formation}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Vocabulary Details */}
-              {currentCard?.category === 'vocabulary' && (
-                <div className="space-y-1">
-                  {currentCard?.hiragana && (
-                    <div className="text-sm font-bold text-gray-600 dark:text-gray-300">
+                  {currentCard?.category === 'vocabulary' && currentCard?.hiragana && (
+                    <div className="text-sm sm:text-base font-extrabold text-emerald-600 dark:text-emerald-400 japanese-text">
                       {currentCard.hiragana}
                     </div>
                   )}
-                  <div className="text-xl font-extrabold text-gray-900 dark:text-white">
+                  <div className="text-2xl sm:text-3xl font-black text-foreground japanese-text">
+                    {currentCard?.front}
+                  </div>
+                  <div className="text-lg sm:text-xl font-extrabold text-emerald-700 dark:text-emerald-300">
                     {currentCard?.back_meaning}
                   </div>
-                  {currentCard?.back_romaji && (
-                    <div className="text-xs font-semibold italic text-gray-500 dark:text-gray-400">
+
+                  {/* Kanji On/Kun badges */}
+                  {currentCard?.category === 'kanji' && (
+                    <div className="flex flex-wrap justify-center gap-1.5 pt-1 text-xs">
+                      {currentCard?.onyomi && (
+                        <span className="px-2.5 py-0.5 bg-sky-500/15 text-sky-800 dark:text-sky-200 border border-sky-400/30 rounded-lg font-extrabold">
+                          音: {currentCard.onyomi}
+                        </span>
+                      )}
+                      {currentCard?.kunyomi && (
+                        <span className="px-2.5 py-0.5 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-400/30 rounded-lg font-extrabold">
+                          訓: {currentCard.kunyomi}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Grammar extra definition & formation */}
+                  {currentCard?.category === 'grammar' && (
+                    <div className="space-y-1.5 pt-1">
+                      {currentCard?.definition && currentCard.definition !== currentCard.back_meaning && (
+                        <p className="text-xs text-muted-foreground font-medium max-w-md mx-auto">
+                          {currentCard.definition}
+                        </p>
+                      )}
+                      {currentCard?.formation && (
+                        <div className="inline-block px-2.5 py-0.5 bg-amber-500/15 border border-amber-400/40 rounded-lg text-xs font-bold text-amber-800 dark:text-amber-300">
+                          {currentCard.formation}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Vocab romaji */}
+                  {currentCard?.category === 'vocabulary' && currentCard?.back_romaji && (
+                    <div className="text-xs font-semibold italic text-muted-foreground">
                       [{currentCard.back_romaji}]
                     </div>
                   )}
                 </div>
+              </div>
+
+              {/* Example Sentence Box with Audio */}
+              {firstExample && (
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    speak(firstExample.jp, 'ja-JP');
+                  }}
+                  className="max-w-xl mx-auto mt-2 p-3 rounded-2xl bg-background border border-border text-left flex items-center justify-between gap-3 hover:border-emerald-400/60 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-extrabold text-foreground japanese-text break-words">
+                      {firstExample.jp}
+                    </div>
+                    {firstExample.en && (
+                      <div className="text-[11px] sm:text-xs text-muted-foreground font-medium mt-0.5">
+                        {firstExample.en}
+                      </div>
+                    )}
+                  </div>
+                  <SpeakerIcon
+                    size="sm"
+                    label="Play example sentence"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      speak(firstExample.jp, 'ja-JP');
+                    }}
+                  />
+                </div>
               )}
             </div>
 
-            <div />
+            <div className="h-2" />
           </div>
         </div>
       </div>
 
-      {/* Bottom Controls Area */}
-      <div className="w-full">
+      {/* Bottom Chunky 3D FSRS Rating Controls */}
+      <div className="w-full space-y-2">
         {isSRSMode ? (
-          // FSRS 4-Rating Buttons Bar
-          <div className="min-h-[56px]">
-            {isFlipped && (
-              <div className="grid grid-cols-4 gap-2 animate-fade-in">
-                {/* 1. Again */}
+          <div className="min-h-[68px]">
+            {isFlipped ? (
+              <div className="grid grid-cols-4 gap-2 sm:gap-3">
                 <button
+                  type="button"
                   onClick={() => handleRating(Rating.Again)}
-                  className="py-2.5 px-2 bg-red-500 hover:bg-red-600 text-white rounded-xl flex flex-col items-center justify-center shadow transition-all active:scale-95 group"
+                  className="btn-quest btn-quest-coral py-3 px-2 flex-col gap-0.5"
                 >
-                  <span className="text-[10px] opacity-80 uppercase font-black">1 • Again</span>
-                  <span className="text-xs font-extrabold mt-0.5">{previews?.[Rating.Again]?.interval || '< 10m'}</span>
+                  <span className="text-[11px] font-black uppercase tracking-wide">1 · Again</span>
+                  <span className="text-xs font-extrabold opacity-95">
+                    {previews?.[Rating.Again]?.interval || '< 10m'}
+                  </span>
                 </button>
 
-                {/* 2. Hard */}
                 <button
+                  type="button"
                   onClick={() => handleRating(Rating.Hard)}
-                  className="py-2.5 px-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl flex flex-col items-center justify-center shadow transition-all active:scale-95 group"
+                  className="btn-quest btn-quest-amber py-3 px-2 flex-col gap-0.5"
                 >
-                  <span className="text-[10px] opacity-80 uppercase font-black">2 • Hard</span>
-                  <span className="text-xs font-extrabold mt-0.5">{previews?.[Rating.Hard]?.interval || '1d'}</span>
+                  <span className="text-[11px] font-black uppercase tracking-wide">2 · Hard</span>
+                  <span className="text-xs font-extrabold opacity-95">
+                    {previews?.[Rating.Hard]?.interval || '1d'}
+                  </span>
                 </button>
 
-                {/* 3. Good */}
                 <button
+                  type="button"
                   onClick={() => handleRating(Rating.Good)}
-                  className="py-2.5 px-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl flex flex-col items-center justify-center shadow transition-all active:scale-95 group"
+                  className="btn-quest btn-quest-emerald py-3 px-2 flex-col gap-0.5"
                 >
-                  <span className="text-[10px] opacity-80 uppercase font-black">3 • Good</span>
-                  <span className="text-xs font-extrabold mt-0.5">{previews?.[Rating.Good]?.interval || '3d'}</span>
+                  <span className="text-[11px] font-black uppercase tracking-wide">3 · Good</span>
+                  <span className="text-xs font-extrabold opacity-95">
+                    {previews?.[Rating.Good]?.interval || '3d'}
+                  </span>
                 </button>
 
-                {/* 4. Easy */}
                 <button
+                  type="button"
                   onClick={() => handleRating(Rating.Easy)}
-                  className="py-2.5 px-2 bg-blue-500 hover:bg-blue-600 text-white rounded-xl flex flex-col items-center justify-center shadow transition-all active:scale-95 group"
+                  className="btn-quest btn-quest-sky py-3 px-2 flex-col gap-0.5"
                 >
-                  <span className="text-[10px] opacity-80 uppercase font-black">4 • Easy</span>
-                  <span className="text-xs font-extrabold mt-0.5">{previews?.[Rating.Easy]?.interval || '7d'}</span>
+                  <span className="text-[11px] font-black uppercase tracking-wide">4 · Easy</span>
+                  <span className="text-xs font-extrabold opacity-95">
+                    {previews?.[Rating.Easy]?.interval || '7d'}
+                  </span>
                 </button>
               </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleFlip}
+                className="w-full btn-quest btn-quest-emerald py-3.5 text-sm"
+              >
+                Show Answer (Space)
+              </button>
             )}
           </div>
         ) : (
-          // Classic Navigation (Prev / Next)
           <div className="flex gap-3">
             <button
+              type="button"
               onClick={handlePrev}
-              className="flex-1 py-2.5 border border-black/20 dark:border-white/20 font-bold rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-all text-xs"
+              className="flex-1 btn-quest btn-quest-white py-3 text-xs"
             >
               ← Previous
             </button>
             <button
+              type="button"
               onClick={handleNext}
-              className="flex-1 py-2.5 bg-[var(--color-accent)] text-white font-bold rounded-xl hover:opacity-90 shadow transition-all text-xs"
+              className="flex-1 btn-quest btn-quest-emerald py-3 text-xs"
             >
               Next →
             </button>
           </div>
         )}
+
+        <p className="text-center text-[11px] font-bold text-muted-foreground">
+          Space to flip · 1–4 to rate · Z to undo · R for audio · Swipe left/right on mobile
+        </p>
       </div>
     </div>
   );
