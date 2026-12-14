@@ -187,6 +187,7 @@ export default {
       const reading = String(body?.reading || '').trim().slice(0, 80);
       const meaning = String(body?.meaning || '').trim().slice(0, 160);
       const category = String(body?.category || 'vocabulary').trim().slice(0, 30);
+      const cardLevel = String(body?.level || 'N3').toUpperCase();
 
       if (!word || !meaning) {
         return Response.json({ error: 'word and meaning are required.' }, { status: 400, headers });
@@ -199,11 +200,15 @@ export default {
         'STRICT RULES: ZERO text, ZERO letters, ZERO kanji, ZERO hiragana, ZERO numbers, ZERO speech bubbles, ZERO watermarks. Clean warm-ivory framing.',
       ].join(' ');
 
-      const imageModel = 'gemini-3.1-flash-lite-image';
+      const sentencePrompt = `Write ONE short, natural, everyday Japanese example sentence at JLPT ${cardLevel} level that MUST contain the exact word "${word}" (${reading ? `${reading} = ` : ''}${meaning}).
+Return ONLY a valid JSON object: {"jp":"Japanese sentence containing ${word}","kana":"full hiragana reading","en":"natural English translation"}`;
+
+      const imageModel = 'gemini-3.1-flash-image';
       const imgEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${imageModel}:generateContent`;
-      let imgRes;
-      try {
-        imgRes = await fetch(imgEndpoint, {
+      const textEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+
+      const fetchImage = async () => {
+        const res = await fetch(imgEndpoint, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -216,27 +221,79 @@ export default {
             },
           }),
         });
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => null);
+          const msg = errJson?.error?.message || `HTTP ${res.status}`;
+          throw new Error(msg);
+        }
+        const payload = await res.json().catch(() => null);
+        const parts = payload?.candidates?.[0]?.content?.parts || [];
+        const inlinePart = parts.find((p) => p?.inlineData?.data);
+        if (!inlinePart?.inlineData?.data) throw new Error('No image returned');
+        return {
+          mimeType: inlinePart.inlineData.mimeType || 'image/png',
+          imageBase64: inlinePart.inlineData.data,
+        };
+      };
+
+      const fetchSentence = async () => {
+        try {
+          const res = await fetch(textEndpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': env.GEMINI_API_KEY,
+            },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: sentencePrompt }] }],
+              generationConfig: {
+                temperature: 0.4,
+                maxOutputTokens: 256,
+                responseMimeType: 'application/json',
+                responseSchema: {
+                  type: 'OBJECT',
+                  properties: {
+                    jp: { type: 'STRING' },
+                    kana: { type: 'STRING' },
+                    en: { type: 'STRING' },
+                  },
+                  required: ['jp', 'en'],
+                },
+              },
+            }),
+          });
+          if (!res.ok) return null;
+          const payload = await res.json().catch(() => null);
+          const raw = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const parsed = JSON.parse(raw);
+          if (parsed?.jp && parsed?.en) {
+            return {
+              jp: String(parsed.jp).trim(),
+              kana: String(parsed.kana || '').trim(),
+              en: String(parsed.en).trim(),
+            };
+          }
+          return null;
+        } catch {
+          return null;
+        }
+      };
+
+      let imageResult;
+      let exampleSentence = null;
+      try {
+        [imageResult, exampleSentence] = await Promise.all([fetchImage(), fetchSentence()]);
       } catch (error) {
-        console.error('Gemini image request failed:', error?.message);
-        return Response.json({ error: 'Could not reach AI visual generator.' }, { status: 502, headers });
-      }
-
-      if (!imgRes.ok) {
-        return Response.json({ error: `AI visual generation failed (HTTP ${imgRes.status}).` }, { status: 502, headers });
-      }
-
-      const imgPayload = await imgRes.json().catch(() => null);
-      const parts = imgPayload?.candidates?.[0]?.content?.parts || [];
-      const inlinePart = parts.find((p) => p?.inlineData?.data);
-      if (!inlinePart?.inlineData?.data) {
-        return Response.json({ error: 'AI did not return an image.' }, { status: 502, headers });
+        console.error('Gemini card visual request failed:', error?.message);
+        return Response.json({ error: `AI visual generation failed (${error?.message || 'error'}).` }, { status: 502, headers });
       }
 
       return Response.json(
         {
           model: imageModel,
-          mimeType: inlinePart.inlineData.mimeType || 'image/png',
-          imageBase64: inlinePart.inlineData.data,
+          mimeType: imageResult.mimeType,
+          imageBase64: imageResult.imageBase64,
+          exampleSentence,
         },
         { status: 200, headers }
       );

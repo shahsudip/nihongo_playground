@@ -99,6 +99,27 @@ function compressBase64ToJpeg(mimeType, base64, maxSize = 384) {
   });
 }
 
+function parseCompoundsList(rawList, maxItems = 4) {
+  if (!Array.isArray(rawList)) return [];
+  const out = [];
+  for (const item of rawList) {
+    if (!item) continue;
+    if (typeof item === 'string') {
+      const m = item.match(/\[JPN\]([\s\S]*?)\[JPN_KANA\]([\s\S]*?)\[ROMAJI\]([\s\S]*?)\[ENG\]([\s\S]*)/);
+      if (m) {
+        out.push({ jp: m[1].trim(), kana: m[2].trim(), en: m[4].trim() });
+      }
+    } else if (typeof item === 'object') {
+      const jp = String(item.japanese || item.word || item.jp || '').trim();
+      const kana = String(item.hiragana || item.reading || item.kana || '').trim();
+      const en = String(item.english || item.meaning || item.en || '').trim();
+      if (jp) out.push({ jp, kana, en });
+    }
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
 function parseFirstExample(examples) {
   if (!Array.isArray(examples) || examples.length === 0) return null;
   const ex = examples[0];
@@ -136,7 +157,9 @@ const FlashcardViewer = () => {
   const [autoAudio, setAutoAudio] = useState(false);
   const [aiVisualsEnabled, setAiVisualsEnabled] = useState(true);
   const [cardVisuals, setCardVisuals] = useState({}); // { [cardId]: dataUrl }
+  const [cardAiSentences, setCardAiSentences] = useState({}); // { [cardId]: { jp, kana, en } }
   const [loadingVisualIds, setLoadingVisualIds] = useState({}); // { [cardId]: true }
+  const [visualErrors, setVisualErrors] = useState({}); // { [cardId]: string }
   const [streak, setStreak] = useState(0);
   const [undoStack, setUndoStack] = useState([]);
   const [missedIds, setMissedIds] = useState([]);
@@ -178,13 +201,18 @@ const FlashcardViewer = () => {
       try {
         let fetchedItems = [];
 
-        // 1. First try JLPT-matome based on category
+        // 1. First try JLPT-matome based on category (preserve exact orderIndex so List 1 matches Kanji/Vocab/Grammar pages)
         try {
           const matomeSubcol = isKanji ? 'kanjilist' : isGrammar ? 'grammarlist' : 'vocablist';
           const matomeQuery = query(collection(db, 'JLPT-matome', displayLevel, matomeSubcol));
           const matomeSnap = await getDocs(matomeQuery);
           matomeSnap.forEach((docSnap) => {
             fetchedItems.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          fetchedItems.sort((a, b) => {
+            const idxA = typeof a.orderIndex === 'number' ? a.orderIndex : Number.MAX_SAFE_INTEGER;
+            const idxB = typeof b.orderIndex === 'number' ? b.orderIndex : Number.MAX_SAFE_INTEGER;
+            return idxA - idxB;
           });
         } catch (e) {
           console.warn('Could not fetch from JLPT-matome:', e);
@@ -262,11 +290,41 @@ const FlashcardViewer = () => {
           }
         }
 
+        // For Kanji decks, expand each Kanji's compound words so 1 flashcard = 1 compound word (熟語)
+        let sourceItems = fetchedItems;
+        if (isKanji) {
+          const seenCompounds = new Set();
+          const compoundCards = [];
+          for (const item of fetchedItems) {
+            const compounds = parseCompoundsList(item.wordExamples || item.words || [], 12);
+            if (compounds.length > 0) {
+              for (const comp of compounds) {
+                const key = comp.jp.normalize('NFKC');
+                if (seenCompounds.has(key)) continue;
+                seenCompounds.add(key);
+                compoundCards.push({
+                  ...item,
+                  compoundJp: comp.jp,
+                  compoundKana: comp.kana,
+                  compoundEn: comp.en,
+                });
+              }
+            } else if (item.kanji || item.character) {
+              const single = String(item.kanji || item.character);
+              if (!seenCompounds.has(single)) {
+                seenCompounds.add(single);
+                compoundCards.push(item);
+              }
+            }
+          }
+          sourceItems = compoundCards;
+        }
+
         const index = parseInt(chunkIndex || '0', 10);
         const CHUNK_SIZE = 50;
         const start = index * CHUNK_SIZE;
         const end = start + CHUNK_SIZE;
-        const chunkItems = fetchedItems.slice(start, end);
+        const chunkItems = sourceItems.slice(start, end);
         totalCountRef.current = chunkItems.length;
 
         // Fetch existing SRS states from Firestore
@@ -287,16 +345,20 @@ const FlashcardViewer = () => {
           let extraInfo = {};
 
           if (isKanji) {
-            cardId = `kanji-${displayLevel}-${item.kanji || item.character || item.id || idx}`;
-            front = item.kanji || item.character || '';
-            hiragana = item.onyomi ? `音: ${item.onyomi}` : '';
-            if (item.kunyomi) hiragana += hiragana ? ` | 訓: ${item.kunyomi}` : `訓: ${item.kunyomi}`;
-            back_meaning = item.meaning || item.english || '';
+            const targetWord = item.compoundJp || item.kanji || item.character || '';
+            const kanjiChars = Array.from(targetWord)
+              .filter((ch) => /[\u4e00-\u9faf\u3400-\u4dbf]/.test(ch))
+              .slice(0, 3);
+
+            cardId = `kanji-${displayLevel}-${targetWord || item.id || idx}`;
+            front = targetWord;
+            hiragana = item.compoundKana || '';
+            back_meaning = item.compoundEn || item.meaning || item.english || '';
             extraInfo = {
-              onyomi: item.onyomi || '',
-              kunyomi: item.kunyomi || '',
+              parentKanji: item.kanji || item.character || '',
               kanjiDrawingSetupCode: item.kanjiDrawingSetupCode || '',
-              examples: item.examples || item.wordExamples || item.words || [],
+              kanjiChars: kanjiChars.length > 0 ? kanjiChars : Array.from(targetWord).slice(0, 2),
+              examples: [],
             };
           } else if (isGrammar) {
             cardId = `grammar-${displayLevel}-${item.title || item.grammar || item.id || idx}`;
@@ -370,6 +432,16 @@ const FlashcardViewer = () => {
     };
   }, [level, type, chunkIndex, currentUser, searchParams]);
 
+  // Keep Kanji strokes drawing continuously while the card is flipped
+  useEffect(() => {
+    const card = cards[currentIndex];
+    if (!isFlipped || card?.category !== 'kanji') return undefined;
+    const timer = setInterval(() => {
+      setStrokeReplayKey((k) => k + 1);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [isFlipped, currentIndex, cards]);
+
   // Auto-play audio when enabled
   useEffect(() => {
     if (!autoAudio || isLoading || isSessionComplete) return;
@@ -380,19 +452,21 @@ const FlashcardViewer = () => {
     }
   }, [autoAudio, currentIndex, isFlipped, isReversed, isLoading, isSessionComplete, cards]);
 
-  // Lazy 3-card-ahead visual mnemonic loader (checks Firestore cache first; generates at most current + next 2; cancels on exit)
+  // Strict on-demand loader: NEVER calls Gemini API until the user actually flips/opens this card in the UI
   useEffect(() => {
-    if (!aiVisualsEnabled || !currentUser || isLoading || isSessionComplete || cards.length === 0) return;
+    if (!aiVisualsEnabled || !isFlipped || !currentUser || isLoading || isSessionComplete || cards.length === 0) {
+      return undefined;
+    }
+
+    const card = cards[currentIndex];
+    if (!card?.id || !card.front || !card.back_meaning) return undefined;
+    if (visualFetchedRef.current.has(card.id) || visualInFlightRef.current.has(card.id)) return undefined;
 
     const controller = new AbortController();
     let cancelled = false;
-    const windowCards = cards.slice(currentIndex, currentIndex + 3);
     const endpoint = getCardVisualEndpoint();
 
-    const ensureVisualForCard = async (card) => {
-      if (cancelled || !card?.id || !card.front || !card.back_meaning) return;
-      if (visualFetchedRef.current.has(card.id) || visualInFlightRef.current.has(card.id)) return;
-
+    const ensureVisualForOpenedCard = async () => {
       visualInFlightRef.current.add(card.id);
       const docRef = doc(db, 'users', currentUser.uid, 'flashcardVisuals', safeVisualDocId(card.id));
 
@@ -401,15 +475,25 @@ const FlashcardViewer = () => {
         const snap = await getDoc(docRef);
         if (cancelled) return;
         if (snap.exists() && snap.data()?.imageDataUrl) {
-          const cachedUrl = snap.data().imageDataUrl;
+          const cachedData = snap.data();
           visualFetchedRef.current.add(card.id);
-          setCardVisuals((prev) => ({ ...prev, [card.id]: cachedUrl }));
+          setCardVisuals((prev) => ({ ...prev, [card.id]: cachedData.imageDataUrl }));
+          if (cachedData.exampleSentence?.jp) {
+            setCardAiSentences((prev) => ({ ...prev, [card.id]: cachedData.exampleSentence }));
+          }
           return;
         }
 
-        // 2. Generate on demand via hidden-key proxy if not cached
+        // 2. Generate ONLY for this opened card via hidden-key proxy
         if (!endpoint) return;
         setLoadingVisualIds((prev) => ({ ...prev, [card.id]: true }));
+        setVisualErrors((prev) => {
+          if (!prev[card.id]) return prev;
+          const next = { ...prev };
+          delete next[card.id];
+          return next;
+        });
+
         const idToken = await currentUser.getIdToken();
         if (cancelled) return;
 
@@ -424,13 +508,28 @@ const FlashcardViewer = () => {
             reading: card.hiragana || '',
             meaning: card.back_meaning,
             category: card.category || 'vocabulary',
+            level: card.level || 'N3',
           }),
           signal: controller.signal,
         });
 
-        if (!res.ok || cancelled) return;
         const data = await res.json().catch(() => null);
-        if (!data?.imageBase64 || cancelled) return;
+        if (cancelled) return;
+        if (!res.ok) {
+          visualFetchedRef.current.add(card.id);
+          const rawErr = String(data?.error || '');
+          const isSpendCap =
+            res.status === 429 ||
+            /spend\s*cap|quota|resource_exhausted|429/i.test(rawErr);
+          setVisualErrors((prev) => ({
+            ...prev,
+            [card.id]: isSpendCap
+              ? 'API limit exceeded (AI Studio monthly spend cap reached).'
+              : rawErr || `AI visual unavailable (HTTP ${res.status})`,
+          }));
+          return;
+        }
+        if (!data?.imageBase64) return;
 
         // 3. Compress to ~60KB 640x640 JPEG so Split-Screen art stays crisp and fits easily in Firestore
         const compressedUrl = await compressBase64ToJpeg(data.mimeType, data.imageBase64, 640);
@@ -438,6 +537,9 @@ const FlashcardViewer = () => {
 
         visualFetchedRef.current.add(card.id);
         setCardVisuals((prev) => ({ ...prev, [card.id]: compressedUrl }));
+        if (data.exampleSentence?.jp) {
+          setCardAiSentences((prev) => ({ ...prev, [card.id]: data.exampleSentence }));
+        }
 
         // 4. Persist immediately to Firestore so re-encountering this card never spends API credit again
         await setDoc(docRef, {
@@ -447,11 +549,16 @@ const FlashcardViewer = () => {
           level: card.level || '',
           category: card.category || 'vocabulary',
           imageDataUrl: compressedUrl,
+          exampleSentence: data.exampleSentence || null,
           createdAtIso: new Date().toISOString(),
         });
       } catch (err) {
         if (err?.name !== 'AbortError') {
           console.warn('Card visual load/generate skipped:', err?.message);
+          if (!cancelled) {
+            visualFetchedRef.current.add(card.id);
+            setVisualErrors((prev) => ({ ...prev, [card.id]: err?.message || 'Could not generate visual.' }));
+          }
         }
       } finally {
         visualInFlightRef.current.delete(card.id);
@@ -466,18 +573,13 @@ const FlashcardViewer = () => {
       }
     };
 
-    (async () => {
-      for (const c of windowCards) {
-        if (cancelled) break;
-        await ensureVisualForCard(c);
-      }
-    })();
+    ensureVisualForOpenedCard();
 
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [aiVisualsEnabled, currentUser, isLoading, isSessionComplete, cards, currentIndex]);
+  }, [aiVisualsEnabled, isFlipped, currentUser, isLoading, isSessionComplete, cards, currentIndex]);
 
   const updateProgressInDB = useCallback(async (newCoveredSet) => {
     if (!historyDocRef.current) return;
@@ -806,7 +908,7 @@ const FlashcardViewer = () => {
   const currentCard = cards[currentIndex];
   const previews = currentCard ? getSchedulingPreviews(currentCard.fsrsCard) : null;
   const progressPercent = ((currentIndex + 1) / cards.length) * 100;
-  const firstExample = parseFirstExample(currentCard?.examples);
+  const firstExample = cardAiSentences[currentCard?.id] || parseFirstExample(currentCard?.examples);
 
   return (
     <div className="w-full max-w-4xl mx-auto py-3 px-4 flex flex-col items-center select-none text-foreground space-y-3">
@@ -831,8 +933,34 @@ const FlashcardViewer = () => {
           </button>
 
           <span className="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-black">
-            {currentCard?.level} · {(type || 'Vocabulary').replace('_', ' ')}
+            {currentCard?.level}
           </span>
+
+          {/* Quick 2-list switcher for current level: Vocabulary List <-> Kanji List */}
+          <div className="inline-flex rounded-xl bg-card border border-border p-0.5 text-[11px] font-extrabold">
+            <button
+              type="button"
+              onClick={() => navigate(`/flashcards/${(level || 'n5').toLowerCase()}/vocabulary_list/0?mode=srs`)}
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                currentCard?.category !== 'kanji'
+                  ? 'bg-emerald-500 text-white shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              📖 Vocab
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/flashcards/${(level || 'n5').toLowerCase()}/kanji_list/0?mode=srs`)}
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                currentCard?.category === 'kanji'
+                  ? 'bg-emerald-500 text-white shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              🈶 Kanji
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -989,8 +1117,15 @@ const FlashcardViewer = () => {
                   )}
                 </div>
               ) : currentCard?.category === 'kanji' ? (
-                <div className="text-7xl sm:text-8xl font-black tracking-tight text-foreground japanese-text">
-                  {currentCard?.front}
+                <div className="space-y-2">
+                  <div className="text-5xl sm:text-7xl font-black tracking-tight text-foreground japanese-text">
+                    {currentCard?.front}
+                  </div>
+                  {!hideReadingOnFront && currentCard?.hiragana && (
+                    <div className="text-base sm:text-lg font-bold text-muted-foreground japanese-text">
+                      {currentCard.hiragana}
+                    </div>
+                  )}
                 </div>
               ) : currentCard?.category === 'grammar' ? (
                 <div className="space-y-3">
@@ -1028,7 +1163,7 @@ const FlashcardViewer = () => {
           {/* BACK FACE — Split-Card Layout: full-bleed unobstructed visual on left (top on mobile) + crisp text panel on right */}
           <div className="[grid-area:stack] w-full min-h-[390px] sm:min-h-[420px] quest-card bg-card border-emerald-400/70 dark:border-emerald-500/50 shadow-xl overflow-hidden relative [backface-visibility:hidden] [transform:rotateY(180deg)] grid grid-cols-1 sm:grid-cols-12">
             {/* LEFT / TOP PANEL: Full-bleed unobstructed AI situation visual (ZERO text overlap!) */}
-            {aiVisualsEnabled && (cardVisuals[currentCard?.id] || loadingVisualIds[currentCard?.id]) && (
+            {aiVisualsEnabled && (
               <div className="sm:col-span-5 relative min-h-[220px] sm:min-h-full bg-[#FFFDF8] dark:bg-slate-900 border-b sm:border-b-0 sm:border-r border-border flex items-center justify-center overflow-hidden">
                 {cardVisuals[currentCard?.id] ? (
                   <img
@@ -1036,11 +1171,38 @@ const FlashcardViewer = () => {
                     alt={`Visual mnemonic for ${currentCard.back_meaning}`}
                     className="w-full h-full object-cover motion-safe:animate-[livingCardZoom_14s_ease-in-out_infinite_alternate]"
                   />
+                ) : visualErrors[currentCard?.id] ? (
+                  <div className="flex flex-col items-center justify-center gap-2.5 p-5 text-center">
+                    <span className="text-3xl" aria-hidden="true">⚠️</span>
+                    <div className="text-xs font-black text-rose-600 dark:text-rose-400">
+                      AI Generation Limit Reached
+                    </div>
+                    <p className="text-[11px] font-semibold text-muted-foreground leading-snug max-w-[230px]">
+                      {visualErrors[currentCard.id]}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        visualFetchedRef.current.delete(currentCard.id);
+                        setVisualErrors((prev) => {
+                          const next = { ...prev };
+                          delete next[currentCard.id];
+                          return next;
+                        });
+                        setIsFlipped(false);
+                        setTimeout(() => setIsFlipped(true), 60);
+                      }}
+                      className="px-3 py-1 rounded-xl bg-card border border-border hover:border-emerald-400 text-[11px] font-extrabold text-foreground cursor-pointer transition-colors"
+                    >
+                      ↻ Retry
+                    </button>
+                  </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center gap-2 p-6 text-center animate-pulse">
                     <span className="text-3xl">🎨</span>
                     <span className="text-xs font-extrabold text-muted-foreground">
-                      Painting visual scene…
+                      {loadingVisualIds[currentCard?.id] ? 'Painting visual scene…' : 'Loading visual scene…'}
                     </span>
                   </div>
                 )}
@@ -1050,9 +1212,7 @@ const FlashcardViewer = () => {
             {/* RIGHT / BOTTOM PANEL: Crisp Japanese word, meaning, Kanji strokes & example sentence */}
             <div
               className={`${
-                aiVisualsEnabled && (cardVisuals[currentCard?.id] || loadingVisualIds[currentCard?.id])
-                  ? 'sm:col-span-7'
-                  : 'sm:col-span-12'
+                aiVisualsEnabled ? 'sm:col-span-7' : 'sm:col-span-12'
               } p-5 sm:p-7 flex flex-col justify-between`}
             >
               {/* Top Row */}
@@ -1075,83 +1235,72 @@ const FlashcardViewer = () => {
 
               {/* Back Content */}
               <div className="my-auto py-3 space-y-3 text-center">
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                  {/* Auto-drawing Kanji Stroke Order preview on Kanji card backs */}
+                <div className="space-y-1.5">
+                  {(currentCard?.category === 'vocabulary' || currentCard?.category === 'kanji') && currentCard?.hiragana && (
+                    <div className="text-sm sm:text-base font-extrabold text-emerald-600 dark:text-emerald-400 japanese-text">
+                      {currentCard.hiragana}
+                    </div>
+                  )}
+                  <div className="text-2xl sm:text-3xl font-black text-foreground japanese-text">
+                    {currentCard?.front}
+                  </div>
+                  <div className="text-lg sm:text-xl font-extrabold text-emerald-700 dark:text-emerald-300">
+                    {currentCard?.back_meaning}
+                  </div>
+
+                  {/* Continuous auto-drawing Kanji Stroke Order for EVERY Kanji in the compound */}
                   {currentCard?.category === 'kanji' && isFlipped && (
-                    <div
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setStrokeReplayKey((k) => k + 1);
-                      }}
-                      title="Tap to replay stroke animation"
-                      className="w-24 h-24 rounded-2xl bg-[#FFFDF8] border-2 border-emerald-400/50 p-2 shadow-xs shrink-0 relative cursor-pointer"
-                    >
-                      <KanjiStrokeAnimator
-                        char={currentCard.front}
-                        fallbackSvg={currentCard.kanjiDrawingSetupCode}
-                        replayKey={strokeReplayKey}
-                      />
-                      <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-black whitespace-nowrap">
-                        ↻ Strokes
-                      </span>
+                    <div className="pt-2">
+                      <div className="flex flex-wrap items-center justify-center gap-3">
+                        {(currentCard.kanjiChars || [currentCard.front]).map((kChar, kIdx) => (
+                          <div
+                            key={`${kChar}-${kIdx}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setStrokeReplayKey((k) => k + 1);
+                            }}
+                            title={`Tap to replay stroke order for ${kChar}`}
+                            className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-[#FFFDF8] border-2 border-emerald-400/50 p-2 shadow-xs shrink-0 relative cursor-pointer"
+                          >
+                            <KanjiStrokeAnimator
+                              char={kChar}
+                              fallbackSvg={kChar === currentCard.parentKanji ? currentCard.kanjiDrawingSetupCode : ''}
+                              replayKey={strokeReplayKey}
+                            />
+                            <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-black whitespace-nowrap">
+                              {kChar} · ↻
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
 
-                  <div className="space-y-1.5">
-                    {currentCard?.category === 'vocabulary' && currentCard?.hiragana && (
-                      <div className="text-sm sm:text-base font-extrabold text-emerald-600 dark:text-emerald-400 japanese-text">
-                        {currentCard.hiragana}
-                      </div>
-                    )}
-                    <div className="text-2xl sm:text-3xl font-black text-foreground japanese-text">
-                      {currentCard?.front}
+                  {/* Grammar extra definition & formation */}
+                  {currentCard?.category === 'grammar' && (
+                    <div className="space-y-1.5 pt-1">
+                      {currentCard?.definition && currentCard.definition !== currentCard.back_meaning && (
+                        <p className="text-xs text-muted-foreground font-medium max-w-md mx-auto">
+                          {currentCard.definition}
+                        </p>
+                      )}
+                      {currentCard?.formation && (
+                        <div className="inline-block px-2.5 py-0.5 bg-amber-500/15 border border-amber-400/40 rounded-lg text-xs font-bold text-amber-800 dark:text-amber-300">
+                          {currentCard.formation}
+                        </div>
+                      )}
                     </div>
-                    <div className="text-lg sm:text-xl font-extrabold text-emerald-700 dark:text-emerald-300">
-                      {currentCard?.back_meaning}
+                  )}
+
+                  {/* Vocab romaji */}
+                  {currentCard?.category === 'vocabulary' && currentCard?.back_romaji && (
+                    <div className="text-xs font-semibold italic text-muted-foreground">
+                      [{currentCard.back_romaji}]
                     </div>
-
-                    {/* Kanji On/Kun badges */}
-                    {currentCard?.category === 'kanji' && (
-                      <div className="flex flex-wrap justify-center gap-1.5 pt-1 text-xs">
-                        {currentCard?.onyomi && (
-                          <span className="px-2.5 py-0.5 bg-sky-500/15 text-sky-800 dark:text-sky-200 border border-sky-400/30 rounded-lg font-extrabold">
-                            音: {currentCard.onyomi}
-                          </span>
-                        )}
-                        {currentCard?.kunyomi && (
-                          <span className="px-2.5 py-0.5 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-400/30 rounded-lg font-extrabold">
-                            訓: {currentCard.kunyomi}
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Grammar extra definition & formation */}
-                    {currentCard?.category === 'grammar' && (
-                      <div className="space-y-1.5 pt-1">
-                        {currentCard?.definition && currentCard.definition !== currentCard.back_meaning && (
-                          <p className="text-xs text-muted-foreground font-medium max-w-md mx-auto">
-                            {currentCard.definition}
-                          </p>
-                        )}
-                        {currentCard?.formation && (
-                          <div className="inline-block px-2.5 py-0.5 bg-amber-500/15 border border-amber-400/40 rounded-lg text-xs font-bold text-amber-800 dark:text-amber-300">
-                            {currentCard.formation}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Vocab romaji */}
-                    {currentCard?.category === 'vocabulary' && currentCard?.back_romaji && (
-                      <div className="text-xs font-semibold italic text-muted-foreground">
-                        [{currentCard.back_romaji}]
-                      </div>
-                    )}
-                  </div>
+                  )}
                 </div>
 
-                {/* Example Sentence Box with Audio */}
+                {/* Example Sentence Box with Audio (for Vocab / Grammar) */}
                 {firstExample && (
                   <div
                     onClick={(e) => {
