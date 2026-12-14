@@ -88,6 +88,7 @@ async function runWorker(questions, randomValues, options = {}) {
   const originalFetch = globalThis.fetch;
   const originalRandom = Math.random;
   let prompt = '';
+  const prompts = [];
   let geminiCalls = 0;
   let randomIndex = 0;
   if (randomValues) {
@@ -104,8 +105,10 @@ async function runWorker(questions, randomValues, options = {}) {
     geminiCalls += 1;
     const requestBody = JSON.parse(fetchOptions.body);
     prompt = requestBody.contents[0].parts[0].text;
+    prompts.push(prompt);
+    const generatedQuestions = options.geminiResponses?.[geminiCalls - 1] || questions;
     return new Response(JSON.stringify({
-      candidates: [{ content: { parts: [{ text: JSON.stringify(questions) }] } }],
+      candidates: [{ content: { parts: [{ text: JSON.stringify(generatedQuestions) }] } }],
     }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
 
@@ -122,7 +125,8 @@ async function runWorker(questions, randomValues, options = {}) {
         GEMINI_API_KEY: 'test-only',
         FIREBASE_PROJECT_ID,
       }),
-      prompt,
+      prompt: prompts[0] || prompt,
+      prompts,
       geminiCalls,
     };
   } finally {
@@ -178,10 +182,11 @@ test('removes exact repeated distractors while keeping a complete exam', async (
 
 test('grounds kanji reading and writing targets in listed compound words', async () => {
   const questions = makeQuestions();
-  const { response, prompt } = await runWorker(questions);
+  const { response, prompt, geminiCalls } = await runWorker(questions);
   const payload = await response.json();
 
   assert.equal(response.status, 200);
+  assert.equal(geminiCalls, 1);
   assert.match(prompt, /Compound words from this list: 学校 \[がっこう\] = school/);
   assert.match(prompt, /Q1-Q10 MUST use 10 different compound words/);
   assert.equal(payload.questions.length, 20);
@@ -210,6 +215,37 @@ test('rejects kanji questions whose target compound is absent from the list', as
   const payload = await response.json();
 
   assert.equal(response.status, 502);
+  assert.match(payload.error, /20 valid questions in the required four-section order/);
+});
+
+test('regenerates once after a validation failure without relaxing the exam checks', async () => {
+  const invalidQuestions = makeQuestions();
+  invalidQuestions[0].stem = '毎日、<u>校庭</u>で遊びます。';
+  invalidQuestions[0].correctOption = 'こうてい';
+  const validQuestions = makeQuestions();
+
+  const { response, prompts, geminiCalls } = await runWorker(invalidQuestions, null, {
+    geminiResponses: [invalidQuestions, validQuestions],
+  });
+  const payload = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(geminiCalls, 2);
+  assert.equal(prompts.length, 2);
+  assert.match(prompts[1], /VALIDATION CORRECTION/);
+  assert.equal(payload.questions.length, 20);
+});
+
+test('stops after one retry when generated questions still fail validation', async () => {
+  const invalidQuestions = makeQuestions();
+  invalidQuestions[0].stem = '毎日、<u>校庭</u>で遊びます。';
+  invalidQuestions[0].correctOption = 'こうてい';
+
+  const { response, geminiCalls } = await runWorker(invalidQuestions);
+  const payload = await response.json();
+
+  assert.equal(response.status, 502);
+  assert.equal(geminiCalls, 2);
   assert.match(payload.error, /20 valid questions in the required four-section order/);
 });
 

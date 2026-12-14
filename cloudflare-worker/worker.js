@@ -137,7 +137,8 @@ export default {
       return new Response(null, { status: 204, headers });
     }
 
-    if (new URL(request.url).pathname !== '/api/generate-level-check') {
+    const pathname = new URL(request.url).pathname;
+    if (pathname !== '/api/generate-level-check' && pathname !== '/api/generate-card-visual') {
       return Response.json({ error: 'Not found.' }, { status: 404, headers });
     }
 
@@ -179,6 +180,66 @@ export default {
       body = JSON.parse(rawBody);
     } catch {
       return Response.json({ error: 'Invalid JSON body.' }, { status: 400, headers });
+    }
+
+    if (pathname === '/api/generate-card-visual') {
+      const word = String(body?.word || '').trim().slice(0, 80);
+      const reading = String(body?.reading || '').trim().slice(0, 80);
+      const meaning = String(body?.meaning || '').trim().slice(0, 160);
+      const category = String(body?.category || 'vocabulary').trim().slice(0, 30);
+
+      if (!word || !meaning) {
+        return Response.json({ error: 'word and meaning are required.' }, { status: 400, headers });
+      }
+
+      const visualPrompt = [
+        'Create a charming, ultra-clear 1:1 visual mnemonic illustration in a warm modern Japanese storybook / Nintendo-style 3D clay-toy aesthetic.',
+        `The scene MUST visually express the meaning "${meaning}" (Japanese ${category}: ${word}${reading ? ` / ${reading}` : ''}) through an expressive person or cute animal acting out a clear real-life Japanese situation so a learner understands the meaning instantly just by looking at the picture.`,
+        'Use vivid body language, facial expression, and clear everyday props/context.',
+        'STRICT RULES: ZERO text, ZERO letters, ZERO kanji, ZERO hiragana, ZERO numbers, ZERO speech bubbles, ZERO watermarks. Clean warm-ivory framing.',
+      ].join(' ');
+
+      const imageModel = 'gemini-3.1-flash-lite-image';
+      const imgEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${imageModel}:generateContent`;
+      let imgRes;
+      try {
+        imgRes = await fetch(imgEndpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': env.GEMINI_API_KEY,
+          },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: visualPrompt }] }],
+            generationConfig: {
+              responseModalities: ['IMAGE'],
+            },
+          }),
+        });
+      } catch (error) {
+        console.error('Gemini image request failed:', error?.message);
+        return Response.json({ error: 'Could not reach AI visual generator.' }, { status: 502, headers });
+      }
+
+      if (!imgRes.ok) {
+        return Response.json({ error: `AI visual generation failed (HTTP ${imgRes.status}).` }, { status: 502, headers });
+      }
+
+      const imgPayload = await imgRes.json().catch(() => null);
+      const parts = imgPayload?.candidates?.[0]?.content?.parts || [];
+      const inlinePart = parts.find((p) => p?.inlineData?.data);
+      if (!inlinePart?.inlineData?.data) {
+        return Response.json({ error: 'AI did not return an image.' }, { status: 502, headers });
+      }
+
+      return Response.json(
+        {
+          model: imageModel,
+          mimeType: inlinePart.inlineData.mimeType || 'image/png',
+          imageBase64: inlinePart.inlineData.data,
+        },
+        { status: 200, headers }
+      );
     }
 
     const level = String(body?.level || 'N3').toUpperCase();
